@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agent Passport</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="assistant.css">
+  <script type="module" src="site.js"></script>
+</head>
+<body>
+  <header><h1>Agent Passport</h1><p>Your needs, kept on this device. Sites ask; you approve each answer.</p></header>
+  <main>
+    <section aria-labelledby="facts-h">
+      <h2 id="facts-h">Your facts</h2>
+      <p>Saved only in this browser. Spike editor: JSON for now.</p>
+      <textarea id="facts" rows="10" cols="60" aria-labelledby="facts-h"></textarea><br>
+      <button id="save" type="button">Save</button>
+      <button id="sample" type="button">Fill a sample</button>
+      <button id="clear" type="button">Delete everything</button>
+      <span id="save-status" role="status"></span>
+      <p>Your passport's network URL, to paste into a shop: <code id="network-url"></code></p>
+    </section>
+    <section aria-labelledby="log-h">
+      <h2 id="log-h">What you shared</h2>
+      <ol id="log"></ol>
+    </section>
+    <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+      <h2 id="assistant-heading">Ask your passport</h2>
+      <p id="assistant-status" role="status">Connecting the assistant…</p>
+      <div id="agent-app">
+        <div data-ns-slot="header"></div>
+        <div class="assistant-panels">
+          <div data-ns-slot="chat"></div>
+          <div data-ns-slot="agents"></div>
+        </div>
+        <div data-ns-slot="settings"></div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

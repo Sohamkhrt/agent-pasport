@@ -1,0 +1,76 @@
+{
+  "brand": "Agent Passport",
+  "networks": [
+    {
+      "name": "agent_passport",
+      "front_man": "passport_desk",
+      "hocon": "./agent_passport.network.json",
+      "description": "Your Agent Passport: sites ask it what you need, and you approve each answer.",
+      "tags": [
+        "agent-passport"
+      ],
+      "sample_queries": [
+        "What have I shared, and with which sites?",
+        "What would you tell a restaurant about me?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "http://127.0.0.1:9000/v1",
+    "mock": false,
+    "publisher_funded": true,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "The passport calls no other sites."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "agent_passport",
+    "front_man": "passport_desk",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#1e3a8a"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "agent_passport",
+        "front_man": "passport_desk",
+        "aliases": [
+          "agent_passport",
+          "passport_desk",
+          "visitor_passport"
+        ],
+        "url": "agent_passport"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_passport",
+      "share_needs"
+    ]
+  }
+}

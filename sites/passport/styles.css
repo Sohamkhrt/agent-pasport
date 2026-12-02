@@ -1,0 +1,7 @@
+body { font-family: system-ui, sans-serif; margin: 0 auto; max-width: 60rem; padding: 1rem; background: #f5f7ff; color: #2b1d12; }
+header h1 { color: #1e3a8a; margin-bottom: 0; }
+#menu { list-style: none; padding: 0; }
+.dish { padding: .4rem 0; }
+.dish.greyed { opacity: .45; }
+section { margin-block: 1.5rem; }
+input[type=url] { width: min(100%, 28rem); }

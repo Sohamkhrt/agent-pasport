@@ -1,0 +1,52 @@
+[
+  {
+    "name": "passport facts saved on the passport origin",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "shop links the passport in this browser",
+    "ok": true,
+    "detail": "Passport connected."
+  },
+  {
+    "name": "link stored only in the shop origin's localStorage",
+    "ok": true,
+    "detail": "nsdeploy-link-v1::http://127.0.0.1:8080::tiffin_corner::visitor_passport"
+  },
+  {
+    "name": "consent card names the passport before any contact",
+    "ok": true,
+    "detail": "🔗 Contact visitor_passport on your behalf?localhost:8081 · est. ~184 tokens“Dinner order at a veg restaurant: diet, allergies, budget, language?”AllowAlways al"
+  },
+  {
+    "name": "passport window reads the saved facts (first-party storage)",
+    "ok": true,
+    "detail": "Share with 127.0.0.1:8080?It asked: “Dinner order at a veg restaurant: diet, allergies, budget, language?” Diet: jain Allergies: peanut Avoid: onion, garlic Budget per item (₹): 300 Language: MarathiS"
+  },
+  {
+    "name": "shop agent received the approved facts",
+    "ok": true,
+    "detail": "From your passport: {\"diet\":\"jain\",\"allergies\":[\"peanut\"],\"avoid\":[\"onion\",\"garlic\"],\"max_price\":300}. I re-ranked the menu: dishes that clash are greyed out."
+  },
+  {
+    "name": "unticked fact (language) was not shared",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "menu re-ranked: clashing dishes greyed out",
+    "ok": true,
+    "detail": "Kanda Poha with peanuts · ₹90 (contains peanut) Add | Sabudana Khichdi · ₹120 (contains peanut) Add | Paneer Tikka Platter · ₹340 (contains onion) Add | Misal Pav · ₹140 (contains onion) Add"
+  },
+  {
+    "name": "shop web server never received the facts",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "passport logged the disclosure",
+    "ok": true,
+    "detail": "{\"at\":\"2026-12-02T17:32:46.469Z\",\"site\":\"127.0.0.1:8080\",\"request\":\"Dinner order at a veg restaurant: diet, allergies, budget, language?\",\"keys\":[\"diet\",\"allergies\",\"avoid\",\"max_price\"]}"
+  }
+]

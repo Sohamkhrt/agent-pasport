@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "tiffin_corner",
+      "front_man": "tiffin_assistant",
+      "aliases": [
+        "tiffin_corner",
+        "tiffin_assistant"
+      ],
+      "url": "tiffin_corner"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

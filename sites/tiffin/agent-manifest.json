@@ -1,0 +1,60 @@
+{
+  "brand": "Tiffin Corner Assistant",
+  "networks": [
+    {
+      "name": "tiffin_corner",
+      "front_man": "tiffin_assistant",
+      "hocon": "./tiffin_corner.network.json",
+      "description": "Suggests dishes that fit you, using your Agent Passport when you connect one.",
+      "tags": ["agentified-website", "agent-passport-ready"],
+      "sample_queries": [
+        "What should I order tonight?",
+        "Which dishes have peanuts?",
+        "Add the Jain Thali to my cart.",
+        "Can you deliver to Pune?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "http://127.0.0.1:9000/v1",
+    "mock": false,
+    "publisher_funded": true,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Calls only the passport the visitor links in this browser, after the visitor agrees."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "tiffin_corner",
+    "front_man": "tiffin_assistant",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": { "primary": "#9a3412" },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      { "network": "tiffin_corner", "front_man": "tiffin_assistant", "aliases": ["tiffin_corner", "tiffin_assistant"], "url": "tiffin_corner" }
+    ],
+    "imports": [],
+    "link_updates": { "mode": "browser-local" }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": ["get_menu", "apply_preferences", "add_item"]
+  }
+}
