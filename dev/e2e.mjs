@@ -321,6 +321,67 @@ try {
     await context.close();
   }
 
+  // 7. The real-model path. A visitor types a key into a page's own AI model settings; the
+  //    page then calls the provider (Otari here) with it. This run routes the provider's
+  //    address to the scripted router, which, when a key arrives, also fills the
+  //    model-driven fields: the style from fuzzy words, the visit tweak and the site's choice.
+  {
+    const KEY = "otk_e2e-not-a-real-key-5c1d";
+    const context = await browser.newContext({ viewport: { width: 1360, height: 900 } });
+    watch(context, "real model");
+    let providerCalls = 0;
+    await context.route("https://api.otari.ai/**", async (route) => {
+      providerCalls += 1;
+      const url = new URL(route.request().url());
+      const response = await route.fetch({ url: `http://127.0.0.1:9000/v1${url.pathname.replace(/^\/api\/v1/, "")}` });
+      await route.fulfill({ response });
+    });
+    const useKey = async (page) => {
+      if ((await page.getAttribute("#chat-toggle", "aria-expanded")) !== "true") await page.click("#chat-toggle");
+      await ready(page);
+      await page.evaluate(() => { for (const d of document.querySelectorAll("#agent-app details")) d.open = true; });
+      await page.fill("#ns-key", KEY);
+      await Promise.all([page.waitForEvent("load"), page.click("#ns-apply")]);
+      await ready(page);
+      await page.click("#chat-toggle");
+    };
+    const uw = await context.newPage();
+    await uw.goto(UWEB);
+    await useKey(uw);
+    check("a key typed into AI model settings stays out of the address bar", !uw.url().includes(KEY));
+    check("the demo ribbon says a real model is in use", /AI model in your settings/.test(await uw.textContent("#demo-ribbon")));
+    await uw.fill("#words", "like a rainy Sunday in Mumbai");
+    await uw.click("#make");
+    await uw.waitForFunction(() => /Monsoon/.test(document.querySelector("#style-name").textContent), null, { timeout: 40000 });
+    check("with a real model, fuzzy words become a style the model named", /Monsoon Sunday/.test(await uw.textContent("#style-name")));
+    check("Uweb says the model read the words", /your AI/i.test(await uw.textContent("#understood-h")) && /rain/i.test(await uw.textContent("#understood")));
+    check("the model's style stays readable (body text is not pixel)", (await attr(uw, "data-osp-body")) !== "pixel");
+    await shot(uw, "15-uweb-real-model");
+
+    const shop = await openShop(context);
+    await useKey(shop);
+    await shop.click('[data-dock="wear"]');
+    await finishIn(await openLend(context, shop), "#lend-btn");
+    await answerAfter(shop, 0, /now wearing/);
+    const n = await ask(shop, "Wear my style but calm, I'm tired");
+    const win = await openLend(context, shop);
+    check("the model's visit tweak shows in Uweb's window before lending", await win.isVisible(".lend-tweak") && /for this visit/.test(await win.textContent("h1")), await win.textContent("h1"));
+    await shot(win, "16-lend-window-real-model", true);
+    await finishIn(win, "#lend-btn");
+    const said = await answerAfter(shop, n, /now wearing/);
+    check("Bazaar's own agent makes its own choice for the visit, and says why", /own choice/.test(said) && /tired/.test(said), said);
+    check("the corner panel lists Bazaar's own choice", await shop.evaluate(() => { const el = document.querySelector("#dock-choice"); return !!el && !el.hidden && /own agent also/.test(el.textContent); }));
+    check("the site's choice hides its own noise", !(await shown(shop, '[data-osp-region="ticker"]')));
+    check("prices still stay on screen", await shown(shop, ".item-price"));
+    await shot(shop, "17-bazaar-real-model");
+    check("the pages called the provider, not the site's own router", providerCalls > 0, providerCalls);
+    await context.close();
+    const routed = fs.readFileSync(path.join(LOGS, "router.jsonl"), "utf8");
+    check("the provider received the visitor's key", routed.split("\n").some((l) => /"keyed":true/.test(l)));
+    const leaked = fs.readdirSync(LOGS).filter((f) => fs.readFileSync(path.join(LOGS, f), "utf8").includes(KEY));
+    check("the key never reaches any site's server or any log", !leaked.length, leaked.join(", "));
+  }
+
   // 6. Bazaar Lane's own server never sees the words the visitor described their style with.
   const file = path.join(LOGS, "bazaar.jsonl");
   const text = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : "";

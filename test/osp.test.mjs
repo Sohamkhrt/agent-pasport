@@ -166,3 +166,43 @@ test("Loop Radio hides the upsell for a calm style but keeps the credits", () =>
 test("every site's contract gives a valid action schema", () => {
   for (const c of [BAZAAR, HUDDLE, LOOP]) checkSchema(planSchema(c));
 });
+
+test("a model's choices become a style, and bad values are dropped", async () => {
+  const { choiceSchema, applyChoices } = await import("../osp/profile.js");
+  checkSchema(choiceSchema());
+  checkSchema(choiceSchema({ forVisit: true }));
+  const choices = { mode: "dark", hue: 210, accentHue: 30, display: "serif", body: "hyperlegible", density: "airy", motion: "calm", readable: true, name: "Monsoon Sunday", notes: [{ word: "rainy", means: "a blue-grey ground" }] };
+  validateData(choiceSchema(), choices);
+  const { profile, notes } = applyChoices(null, choices);
+  assert.equal(profile.name, "Monsoon Sunday");
+  assert.equal(profile.seed.mode, "dark");
+  assert.equal(profile.type.body, "hyperlegible");
+  assert.equal(profile.access.minContrast, 7);
+  assert.ok(contrast(profile.palette.ink, profile.palette.ground) >= 7);
+  assert.equal(notes[0].word, "rainy");
+  const bad = applyChoices(profile, { display: "comic", density: "huge", hue: "blue", body: "pixel", name: "" }).profile;
+  assert.equal(bad.type.display, profile.type.display);
+  assert.equal(bad.type.body, "hyperlegible");
+  assert.equal(bad.density, "airy");
+  assert.equal(bad.name, "Monsoon Sunday");
+});
+
+test("a site's own choice can only pick its layouts and hide more", async () => {
+  const { adjustSchema, adjustPlan } = await import("../osp/plan.js");
+  for (const c of [BAZAAR, HUDDLE, LOOP]) checkSchema(adjustSchema(c));
+  const plan = composePlan(compile("90s arcade").profile, HUDDLE, { now: NOON });
+  plan.regions.sidechat = "hide";
+  const { plan: out, changes, why } = adjustPlan(plan, {
+    variants: { tiles: "speaker", nope: "x" },
+    regions: { sidechat: "collapse", reactions: "hide", recording: "hide" },
+    why: "you said you're tired",
+  }, HUDDLE);
+  assert.equal(out.variants.tiles, "speaker");
+  assert.equal(out.variants.nope, undefined);
+  assert.equal(out.regions.sidechat, "hide");
+  assert.ok(!changes.some((c) => /recording/i.test(c)));
+  assert.ok(changes.some((c) => /speaker/.test(c)));
+  assert.equal(why, "you said you're tired");
+  const r = checkPlan(out, HUDDLE, { brand: "#d92d20" });
+  assert.equal(r.applied.regions.recording, undefined);
+});

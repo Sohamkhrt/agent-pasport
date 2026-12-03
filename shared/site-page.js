@@ -25,15 +25,20 @@ export async function startSite({ site, greeting, dialogs = {}, reviewDetails = 
   const msgs = document.querySelector("#ns-msgs");
   if (msgs && !msgs.hasAttribute("tabindex")) msgs.tabIndex = 0;
   if (dock) StyleDock.mount(engine, { site, openChat });
+  Ribbon.show(AssistantMount.realModel());
   return engine;
 }
 
 class Ribbon {
-  static show() {
+  /** :param real: true once this tab uses a real model (the visitor's own key). */
+  static show(real = false) {
     const el = document.querySelector("#demo-ribbon");
     if (!el) return;
     const what = DEMO.self === "uweb" ? "The Uweb demo." : `A demo site for <a href="${DEMO.uweb.home}">Uweb</a>.`;
-    el.innerHTML = `${what}${DEMO.scripted ? " Its assistant uses a scripted router, not a real AI model." : " Nothing is charged or delivered."}`;
+    const how = real ? " Its assistant uses the AI model in your settings."
+      : DEMO.scripted ? " Its assistant uses a scripted router, not a real AI model. Add your own key in AI model settings to use a real one."
+      : " Nothing is charged or delivered.";
+    el.innerHTML = `${what}${how}`;
     el.hidden = false;
   }
 }

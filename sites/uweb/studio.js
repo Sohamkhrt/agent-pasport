@@ -15,8 +15,16 @@ export class Studio {
     Studio.renderPresets();
     Studio.renderTune();
     Studio.renderSites();
-    $("#describe").addEventListener("submit", (e) => { e.preventDefault(); Studio.make($("#words").value); });
+    $("#describe").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const words = $("#words").value;
+      // Instant: Uweb's own word rules. Then, when an AI model is connected, it reads the
+      // fuzzy parts too and the style updates again, through the same checks.
+      if (Studio.make(words)) Studio.refine?.(words, "new");
+    });
     for (const b of document.querySelectorAll("[data-tweak]")) b.addEventListener("click", () => Studio.make(b.dataset.tweak, { tweak: true }));
+    /** Set by site.js when a real AI model is connected: (words, mode) asks Uweb's assistant. */
+    Studio.refine = null;
     $("#reset-style").addEventListener("click", Studio.reset);
     // The lend window is another tab on this origin: refresh when it writes.
     window.addEventListener("storage", () => Studio.render({ animate: false }));
@@ -26,14 +34,15 @@ export class Studio {
   static make(words, options = {}) {
     const text = String(words || "").trim();
     if (!text) { $("#words").focus(); return; }
-    const { profile, notes } = UwebStore.fromWords(text, options);
-    Studio.understood(notes);
+    const { profile, notes, by } = UwebStore.fromWords(text, options);
+    Studio.understood(notes, by);
     Studio.render();
     toast(`Your style is now "${profile.name}"`);
-    return { profile, notes };
+    return { profile, notes, by };
   }
 
-  static understood(notes) {
+  static understood(notes, by = "rules") {
+    $("#understood-h").textContent = by === "model" ? "What your AI understood" : "What I understood";
     $("#understood").replaceChildren(...notes.map((n) => {
       const li = document.createElement("li");
       const w = document.createElement("b");

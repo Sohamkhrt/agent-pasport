@@ -6,7 +6,7 @@
 // It is a "write" in the runtime's terms because it must run in a window the visitor
 // sees: a hidden frame inside the site gets partitioned storage and would find no style.
 import { UwebStore } from "../uweb-store.js";
-import { compile, describe } from "../osp/profile.js";
+import { compile, describe, choiceSchema, applyChoices } from "../osp/profile.js";
 import { composePlan, checkPlan, normalizeContract } from "../osp/plan.js";
 import { UWEB_MARK } from "../kit/style-dock.js";
 import { paintScope } from "../own-style.js";
@@ -28,6 +28,7 @@ export class LendWindow {
         required: ["request"],
         properties: {
           request: { type: "string", maxLength: 300, description: "What the asking site wants, with the visitor's own words if any (e.g. \"make it calm\")." },
+          tweak: { ...choiceSchema({ forVisit: true }), description: "Optional: your reading of the visitor's own words about this visit (\"I'm tired\", \"too loud\", \"I'm on my phone in the sun\"), as changes to their style for this visit only. Include only what the words call for, with notes. Leave it out when they only asked to wear their style." },
         },
       },
       execute: LendWindow.start,
@@ -54,7 +55,7 @@ export class LendWindow {
     } catch {
       contract = null;
     }
-    return new Promise((resolve) => LendWindow.show({ origin, host: LendWindow.hostOf(origin), contract, request: String(args.request || ""), resolve }));
+    return new Promise((resolve) => LendWindow.show({ origin, host: LendWindow.hostOf(origin), contract, request: String(args.request || ""), tweak: args.tweak || null, resolve }));
   }
 
   /** Words in the site's request beyond "wear my style", e.g. "make it calm". */
@@ -140,8 +141,17 @@ export class LendWindow {
     }
 
     // Extra words in the request ("make it calm") tweak the style for this visit only.
+    // An AI model's reading of those words arrives as tweak, checked like any choice;
+    // without one, Uweb's own word rules read them.
     const extra = LendWindow.extraWords(state.request);
-    const tweak = extra ? compile(extra, { base: data.profile, tweak: true }) : null;
+    let tweak = null;
+    if (state.tweak) {
+      tweak = applyChoices(data.profile, state.tweak);
+      tweak.profile.name = `${data.profile.name} (for this visit)`;
+      if (!tweak.notes.length) tweak.notes = [{ word: extra || "this visit", means: "adjusted for this visit" }];
+    } else if (extra) {
+      tweak = compile(extra, { base: data.profile, tweak: true });
+    }
     const usable = tweak && tweak.notes.length && !/no style words/.test(tweak.notes[0].means);
     const profile = usable ? tweak.profile : data.profile;
     const plan = composePlan(profile, state.contract, { now: new Date() });
@@ -176,7 +186,7 @@ export class LendWindow {
     if (usable) {
       const p = card.querySelector(".lend-tweak");
       p.hidden = false;
-      p.textContent = `Just for this visit, from "${extra}": ${tweak.notes.map((n) => n.means).join("; ")}.`;
+      p.textContent = `Just for this visit, from "${extra || "what you said"}": ${tweak.notes.map((n) => n.means).join("; ")}.`;
     }
     const li = (text) => Object.assign(document.createElement("li"), { textContent: text });
     card.querySelector(".lend-granted").append(...preview.granted.map(li));

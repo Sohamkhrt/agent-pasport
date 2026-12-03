@@ -1,7 +1,7 @@
 // The visitor's Uweb, kept only in this origin's localStorage on their own device:
 // their style profile, what they typed, which sites wore it, and which sites may borrow
 // it without asking each time.
-import { normalize, compile } from "./osp/profile.js";
+import { normalize, compile, applyChoices } from "./osp/profile.js";
 
 const KEY = "uweb:v1";
 
@@ -39,10 +39,17 @@ export class UwebStore {
     return data.profile;
   }
 
-  static fromWords(words, options = {}) {
+  /**
+   * A style from the visitor's words. With choices (an AI model's reading of fuzzy words,
+   * see choiceSchema), they are applied on top of the word rules, through the same checks.
+   */
+  static fromWords(words, { choices = null, ...options } = {}) {
     const base = UwebStore.read().profile;
-    const { profile, notes } = compile(words, { base, ...options });
-    return { profile: UwebStore.setProfile(profile), notes };
+    const read = compile(words, { base, ...options });
+    if (!choices) return { profile: UwebStore.setProfile(read.profile), notes: read.notes, by: "rules" };
+    const chosen = applyChoices(read.profile, choices);
+    chosen.profile.words = read.profile.words;
+    return { profile: UwebStore.setProfile(chosen.profile), notes: chosen.notes.length ? chosen.notes : read.notes, by: "model" };
   }
 
   static logLend(entry) {

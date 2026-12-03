@@ -12,7 +12,7 @@ export const Wear = {
    * :param options: animate (default true) plays the page's change as one transition.
    */
   paint(result, { animate = true, remember = true } = {}) {
-    const saved = { at: new Date().toISOString(), style: result.style, applied: result.applied, granted: result.granted, refused: result.refused, context: result.context || [] };
+    const saved = { at: new Date().toISOString(), style: result.style, applied: result.applied, granted: result.granted, refused: result.refused, context: result.context || [], ...(result.siteChoice ? { siteChoice: result.siteChoice } : {}) };
     if (remember) {
       try { localStorage.setItem(window.OSP.KEY, JSON.stringify(saved)); } catch { /* storage off: still paints */ }
     }
