@@ -1,6 +1,8 @@
 {
   "origins": {
     "uweb": "https://uweb-demo.netlify.app/",
-    "bazaar": "https://bazaar-lane-demo.netlify.app/"
+    "bazaar": "https://bazaar-lane-demo.netlify.app/",
+    "huddle": "https://huddle-demo.netlify.app/",
+    "loop": "https://loop-radio-demo.netlify.app/"
   }
 }

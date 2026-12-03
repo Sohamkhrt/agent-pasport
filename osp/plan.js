@@ -9,6 +9,12 @@
 import { VOCAB, FONT_NAMES, effective } from "./profile.js";
 import { isHex, contrast, ensureContrast, bestLabel } from "./color.js";
 
+/** A label mid-sentence: "Side chat" becomes "side chat", but "Loop Plus banner" keeps its name. */
+const lower = (label) => {
+  const text = String(label);
+  return /[A-Z]/.test(text.slice(1)) ? text : text.charAt(0).toLowerCase() + text.slice(1);
+};
+
 const COLOURS = ["ground", "surface", "ink", "muted", "accent", "accent2", "line"];
 
 export function normalizeContract(input) {
@@ -120,7 +126,7 @@ export function checkPlan(planInput, contractInput, { brand = "#000000" } = {}) 
       if (!pal[fg]) continue;
       if (contrast(pal[fg], pal[bg]) < need) {
         const fixed = ensureContrast(pal[fg], pal[bg], need);
-        refused.push({ asked: `${fg} colour ${pal[fg]}`, why: `only ${contrast(pal[fg], pal[bg]).toFixed(1)}:1 on ${bg}; this site needs ${need}:1`, instead: `adjusted to ${fixed}` });
+        refused.push({ asked: `use ${pal[fg]} as the ${fg} colour`, why: `only ${contrast(pal[fg], pal[bg]).toFixed(1)}:1 on ${bg}; this site needs ${need}:1`, instead: `adjusted to ${fixed}` });
         pal[fg] = fixed;
       }
     }
@@ -136,7 +142,7 @@ export function checkPlan(planInput, contractInput, { brand = "#000000" } = {}) 
       const rule = contract.fonts[role] || {};
       if ((rule.refuse || []).includes(family)) {
         const instead = VOCAB.font.includes(rule.instead) ? rule.instead : "system";
-        refused.push({ asked: `${FONT_NAMES[family]} for ${role === "body" ? "body text" : "headings"}`, why: rule.why || "not allowed here", instead: `${FONT_NAMES[instead]} instead` });
+        refused.push({ asked: `use ${FONT_NAMES[family]} for ${role === "body" ? "body text" : "headings"}`, why: rule.why || "not allowed here", instead: `${FONT_NAMES[instead]} instead` });
         family = instead;
       }
       attrs[`data-osp-${role}`] = family;
@@ -158,9 +164,9 @@ export function checkPlan(planInput, contractInput, { brand = "#000000" } = {}) 
     if (!asked) continue;
     if (Object.hasOwn(spec.options || {}, asked)) {
       attrs[`data-v-${name}`] = asked;
-      if (asked !== spec.default) granted.push(`${asked} ${String(spec.label || name).toLowerCase()}`);
+      if (asked !== spec.default) granted.push(`${asked} ${lower(spec.label || name)}`);
     } else {
-      refused.push({ asked: `${asked} ${name}`, why: "this site has no such layout", instead: `kept ${spec.default}` });
+      refused.push({ asked: `use the ${asked} ${lower(spec.label || name)}`, why: "this site has no such layout", instead: `kept ${spec.default}` });
     }
   }
 
@@ -170,7 +176,7 @@ export function checkPlan(planInput, contractInput, { brand = "#000000" } = {}) 
     if (!spec) continue;
     if ((spec.allow || []).includes(action)) {
       regions[name] = action;
-      granted.push(`${action === "hide" ? "hid" : "folded"} ${String(spec.label || name).toLowerCase()}`);
+      granted.push(`${action === "hide" ? "hid" : "folded"} ${lower(spec.label || name)}`);
       continue;
     }
     const instead = spec.instead && typeof spec.instead === "object" ? spec.instead : null;
@@ -178,7 +184,7 @@ export function checkPlan(planInput, contractInput, { brand = "#000000" } = {}) 
       attrs[`data-v-${instead.variant[0]}`] = instead.variant[1];
     }
     if (instead?.op && (spec.allow || []).includes(instead.op)) regions[name] = instead.op;
-    refused.push({ asked: `${action} ${String(spec.label || name).toLowerCase()}`, why: spec.locked || "the site keeps this", instead: instead?.text || "left as it is" });
+    refused.push({ asked: `${action} the ${lower(spec.label || name)}`, why: spec.locked || "the site keeps this", instead: instead?.text || "left as it is" });
   }
 
   // Key controls: the visitor's accent only if its label stays readable.
@@ -193,10 +199,10 @@ export function checkPlan(planInput, contractInput, { brand = "#000000" } = {}) 
         vars[`--c-${name}-ink`] = ink;
         granted.push(`${label} in your accent`);
       } else {
-        refused.push({ asked: `${label} in your accent`, why: `its label would only reach ${contrast(ink, pal.accent).toFixed(1)}:1`, instead: `kept ${label.toLowerCase()} in the site's colour ${brand}` });
+        refused.push({ asked: `put the ${label} in your accent`, why: `its label would only reach ${contrast(ink, pal.accent).toFixed(1)}:1`, instead: `kept the ${lower(label)} in the site's colour ${brand}` });
       }
     } else if (ask.tone === "accent") {
-      refused.push({ asked: `${label} in your accent`, why: spec.why || "this control keeps the site's colour", instead: "kept the site's colour" });
+      refused.push({ asked: `put the ${label} in your accent`, why: spec.why || "this control keeps the site's colour", instead: `kept the ${lower(label)} in ${contract.site}'s own colour` });
     }
     if (ask.size === "large") attrs[`data-c-${name}-size`] = "large";
   }

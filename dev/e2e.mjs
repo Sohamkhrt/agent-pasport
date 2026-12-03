@@ -25,6 +25,8 @@ const LOGS = fs.mkdtempSync(path.join(os.tmpdir(), "uweb-logs-"));
 const AXE = fs.readFileSync(require.resolve("axe-core/axe.min.js"), "utf8");
 const UWEB = "http://uweb.localhost:8081/";
 const BAZAAR = "http://bazaar.localhost:8080/";
+const HUDDLE = "http://huddle.localhost:8082/";
+const LOOP = "http://loopradio.localhost:8083/";
 const WORDS = "dark, cosy, like a 90s game";
 fs.mkdirSync(OUT, { recursive: true });
 
@@ -72,9 +74,9 @@ async function makeStyle(context, words = WORDS) {
   return page;
 }
 
-async function openShop(context) {
+async function openShop(context, url = BAZAAR) {
   const page = await context.newPage();
-  await page.goto(BAZAAR);
+  await page.goto(url);
   await ready(page);
   return page;
 }
@@ -254,7 +256,51 @@ try {
     await context.close();
   }
 
-  // 4. Phone layout.
+  // 4. The same style on a video call and a music player: each site makes its own choices.
+  {
+    const context = await browser.newContext({ viewport: { width: 1360, height: 900 } });
+    watch(context, "sites");
+    const uw = await makeStyle(context);
+    check("Uweb lists all three sites to wear it on", (await uw.$$("#sites li")).length === 3, (await uw.$$("#sites li")).length);
+    for (const [url, label, n] of [[HUDDLE, "Huddle", 11], [LOOP, "Loop Radio", 13]]) {
+      const slug = label.replace(" ", "-").toLowerCase();
+      const page = await openShop(context, url);
+      await shot(page, `${n}-${slug}-own`);
+      axeReport[label] = await axe(page, `${label} (own look)`);
+      await page.click('[data-dock="wear"]');
+      await finishIn(await openLend(context, page), "#lend-btn");
+      await page.waitForFunction(() => document.documentElement.getAttribute("data-osp") === "on", null, { timeout: 30000 });
+      const said = await answerAfter(page, 0, /now wearing/);
+      check(`${label} says what it changed`, /Night arcade/.test(said), said);
+      if (label === "Huddle") {
+        check("Huddle picks the photo-strip tiles for a playful style", (await attr(page, "data-v-tiles")) === "strip");
+        check("on a call, Uweb's call rule hides the floating reactions and side chat", !(await shown(page, '[data-osp-region="reactions"]')) && !(await shown(page, '[data-osp-region="sidechat"]')));
+        check("Huddle keeps the recording light, and says why", (await shown(page, '[data-osp-region="recording"]')) && /recorded/.test(said), said);
+        check("Huddle keeps Leave red, and says why", (await attr(page, "data-c-leave")) !== "accent" && /Leave stays red/.test(said));
+        check("Huddle names stay readable on the strip", await shown(page, ".tile .tag-name"));
+      } else {
+        check("Loop Radio picks the vinyl player for a retro style", (await attr(page, "data-v-player")) === "vinyl");
+        check("Loop Radio's Play button wears the accent", (await attr(page, "data-c-play")) === "accent");
+        check("artist credits stay on screen", await shown(page, '[data-osp-region="credits"]'));
+      }
+      check(`${label} has no sideways scroll`, !(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)));
+      await shot(page, `${n + 1}-${slug}-arcade`);
+      axeReport[`${label}Styled`] = await axe(page, `${label} (Night arcade)`);
+    }
+    // Calm on Loop Radio: the upsell goes, the credits stay.
+    const loop = context.pages().find((p) => p.url().startsWith(LOOP));
+    if ((await loop.getAttribute("#chat-toggle", "aria-expanded")) !== "true") await loop.click("#chat-toggle");
+    const before = await ask(loop, "Wear my style but calm, I'm tired");
+    await finishIn(await openLend(context, loop), "#lend-btn");
+    const calm = await answerAfter(loop, before, /now wearing/);
+    check("calm on Loop Radio hides the Loop Plus banner", !(await shown(loop, '[data-osp-region="upsell"]')));
+    check("calm on Loop Radio keeps the artist credits, and says why", (await shown(loop, '[data-osp-region="credits"]')) && /credited/.test(calm), calm);
+    check("calm on Loop Radio stops the motion (the record stops spinning)", (await attr(loop, "data-osp-motion")) === "none");
+    await shot(loop, "15-loop-radio-calm");
+    await context.close();
+  }
+
+  // 5. Phone layout.
   {
     // Firefox has no mobile emulation (isMobile), so it gets the phone's size and touch only.
     const { isMobile, ...phone } = devices["iPhone 13"];
@@ -266,10 +312,15 @@ try {
     const shop = await openShop(context);
     check("phone: Bazaar Lane has no sideways scroll", !(await shop.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)));
     await shot(shop, "10-mobile-bazaar");
+    for (const [url, name] of [[HUDDLE, "huddle"], [LOOP, "loop-radio"]]) {
+      const page = await openShop(context, url);
+      check(`phone: ${name} has no sideways scroll`, !(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)));
+      await shot(page, `10-mobile-${name}`);
+    }
     await context.close();
   }
 
-  // 5. Bazaar Lane's own server never sees the words the visitor described their style with.
+  // 6. Bazaar Lane's own server never sees the words the visitor described their style with.
   const file = path.join(LOGS, "bazaar.jsonl");
   const text = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : "";
   check("Bazaar Lane's server never received the visitor's style words", !/90s game|I'm tired/i.test(text));

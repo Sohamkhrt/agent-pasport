@@ -1,0 +1,36 @@
+{
+  "osp": "0.1",
+  "site": "Loop Radio",
+  "kind": "music",
+  "minContrast": 4.5,
+  "tokens": ["palette", "font.display", "font.body", "scale", "density", "shape", "texture", "motion"],
+  "fonts": {},
+  "variants": {
+    "player": {
+      "label": "Player layout",
+      "default": "art",
+      "options": {
+        "art": ["bold", "lively", "compact"],
+        "vinyl": ["retro", "cosy", "warm", "playful", "bevel", "classic"],
+        "minimal": ["calm", "focus", "plain", "readable", "airy"]
+      }
+    }
+  },
+  "regions": {
+    "upsell": { "label": "Loop Plus banner", "role": "distraction", "allow": ["hide", "collapse"] },
+    "visualiser": { "label": "Visualiser", "role": "distraction", "allow": ["hide"] },
+    "stations": { "label": "Station suggestions", "role": "distraction", "allow": ["hide", "collapse"] },
+    "credits": {
+      "label": "Artist credits", "role": "chrome", "allow": [],
+      "locked": "artists and writers are always credited on screen",
+      "instead": { "text": "kept the credits under the track" }
+    }
+  },
+  "controls": {
+    "play": { "label": "Play button", "tones": ["brand", "accent"] }
+  },
+  "locked": [
+    { "what": "Artist credits", "rule": "every track shows its artist and writers" },
+    { "what": "Play controls", "rule": "play, previous and next are always on screen" }
+  ]
+}

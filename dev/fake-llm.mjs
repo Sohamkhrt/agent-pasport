@@ -34,7 +34,7 @@ function decide(body) {
       return { text: plainText(results[keeper]) };
     }
     if (!STYLE_WORDS.test(userText)) {
-      const read = [...tools.keys()].find((n) => /^website_get_(catalogue|menu|catalog)$/.test(n));
+      const read = [...tools.keys()].find((n) => /^website_get_(catalogue|menu|catalog|meeting|queue)$/.test(n));
       if (read && !called(read)) return { call: read, args: {} };
       return { text: answerQuestion(userText, unwrap(results[read])) };
     }
@@ -55,7 +55,7 @@ function decide(body) {
     const lines = [`You're now wearing **${r.style}** here. ${site} changed: ${(r.granted || []).join(", ")}.`];
     for (const x of r.refused || []) lines.push(`- You asked to ${x.asked}. ${site} said no because ${x.why}. Instead: ${x.instead}.`);
     if ((r.context || []).length) lines.push(`Your Uweb's context rules applied: ${r.context.join(", ")}.`);
-    lines.push("Press **Take it off** in the corner panel any time to see the shop's own look.");
+    lines.push("Press **Take it off** in the corner panel any time to see the site's own look.");
     return { text: lines.join("\n") };
   }
 
@@ -77,7 +77,7 @@ function decide(body) {
   }
 
   // A site's specialist that reads the page's own data.
-  const read = [...tools.keys()].find((n) => /^website_get_(catalogue|menu|catalog)$/.test(n));
+  const read = [...tools.keys()].find((n) => /^website_get_(catalogue|menu|catalog|meeting|queue)$/.test(n));
   if (read && !tools.has("visitor_style")) {
     if (!called(read)) return { call: read, args: {} };
     return { text: answerQuestion(userText, unwrap(results[read])) };
@@ -137,15 +137,19 @@ function textOf(content) {
   return String(content || "");
 }
 
-/** A plain answer from the shop's own data, for questions that need no style. */
+/** A plain answer from the site's own data, for questions that need no style. */
 function answerQuestion(question, state) {
-  const items = state?.catalogue || state?.menu || state?.catalog || [];
-  const words = question.toLowerCase().match(/[a-z]{4,}/g) || [];
-  const stems = words.map((w) => w.replace(/(es|s)$/, "")).filter((w) => !["which", "what", "have", "does", "with", "your", "there", "product"].includes(w));
-  const hits = items.filter((item) => stems.some((w) => JSON.stringify(item).toLowerCase().includes(w)));
+  const items = state?.catalogue || state?.menu || state?.catalog || state?.items || [];
   if (!items.length) return "I couldn't read the page just now. Please try again.";
-  if (!hits.length) return "I couldn't find that here. Ask me about a product, or tap a suggestion.";
-  return `These match: ${hits.map((i) => `${i.name} (₹${i.price})`).join(", ")}.`;
+  const words = question.toLowerCase().match(/[a-z]{4,}/g) || [];
+  const stems = words.map((w) => w.replace(/(es|s)$/, "")).filter((w) => !["which", "what", "have", "does", "with", "your", "there", "product", "this", "call", "next", "playing"].includes(w));
+  const hits = items.filter((item) => stems.some((w) => JSON.stringify(item).toLowerCase().includes(w)));
+  const line = (i) => (Number.isFinite(i.price) ? `${i.name} (₹${i.price})` : `${i.name}${i.detail ? ` (${i.detail})` : ""}`);
+  if (hits.length) return `These match: ${hits.map(line).join(", ")}.`;
+  if (state.catalogue) return "I couldn't find that here. Ask me about a product, or tap a suggestion.";
+  const now = state.now ? `Now ${state.now.playing ? "playing" : "paused"}: ${state.now.title} by ${state.now.artist}.\n` : "";
+  const head = state.title ? `${state.title}, ${state.minutes} minutes in${state.recording ? ", recorded" : ""}.\n` : "";
+  return `${head}${now}${items.slice(0, 8).map((i) => `- ${line(i)}`).join("\n")}`;
 }
 
 function clean(obj) {
