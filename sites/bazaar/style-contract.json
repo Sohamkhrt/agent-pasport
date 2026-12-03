@@ -1,0 +1,49 @@
+{
+  "osp": "0.1",
+  "site": "Bazaar Lane",
+  "kind": "shop",
+  "minContrast": 4.5,
+  "tokens": ["palette", "font.display", "font.body", "scale", "density", "shape", "texture", "motion"],
+  "fonts": {
+    "body": { "refuse": ["pixel", "terminal"], "instead": "grotesk", "why": "product names and prices must stay easy to read" }
+  },
+  "variants": {
+    "catalogue": {
+      "label": "Product layout",
+      "default": "grid",
+      "options": {
+        "grid": ["compact", "bold"],
+        "list": ["airy", "readable", "calm", "plain", "focus"],
+        "shelf": ["cosy", "playful", "retro", "lively", "warm", "bevel"]
+      }
+    },
+    "header": {
+      "label": "Header",
+      "default": "full",
+      "options": { "full": [], "slim": ["focus", "plain", "compact"] }
+    }
+  },
+  "regions": {
+    "ticker": { "label": "Offer ticker", "role": "distraction", "allow": ["hide"] },
+    "promo": { "label": "Promo banner", "role": "distraction", "allow": ["hide", "collapse"] },
+    "trending": { "label": "Trending row", "role": "distraction", "allow": ["hide", "collapse"] },
+    "brand": {
+      "label": "Shop name", "role": "chrome", "allow": [],
+      "locked": "Bazaar Lane keeps its name on screen so you always know which shop you're in",
+      "instead": { "variant": ["header", "slim"], "text": "a slim header that keeps the name small" }
+    },
+    "categories": {
+      "label": "Category bar", "role": "chrome", "allow": ["collapse"],
+      "locked": "the category bar is how keyboard and screen reader users browse",
+      "instead": { "op": "collapse", "text": "folded it to one line" }
+    }
+  },
+  "controls": {
+    "pay": { "label": "Pay button", "tones": ["brand", "accent"] }
+  },
+  "locked": [
+    { "what": "Prices", "rule": "always shown next to each product, never hidden or shrunk" },
+    { "what": "Pay button", "rule": "stays in the basket; its label must read at 4.5:1 or more" },
+    { "what": "Bazaar Lane name", "rule": "always visible in the header" }
+  ]
+}

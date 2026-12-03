@@ -1,6 +1,6 @@
 // Mounts the agentify-website runtime in a page, after the skill's template site.js:
 // a status line, a greeting, site-written confirmation dialogs for irreversible actions,
-// and a focused, labelled consent card. Shared by the passport and both shops.
+// and a focused, labelled consent card. Shared by every demo site.
 
 export class AssistantMount {
   static engine = null;
@@ -110,8 +110,8 @@ export class AssistantMount {
     if (!title) return;
     card.setAttribute("role", "group");
     card.setAttribute("aria-label", title.textContent);
-    // On a shop the border desk asks the question and takes focus instead.
-    if (document.body.classList.contains("border-desk-on")) return;
+    // On a site with the style dock, the dock asks the question and takes focus instead.
+    if (document.querySelector("#style-dock")) return;
     const active = document.activeElement;
     if (active && active !== document.body && !active.closest("#agent-app")) return;
     title.tabIndex = -1;

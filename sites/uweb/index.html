@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Uweb · The web, your way</title>
+  <meta name="description" content="Describe how you want the web to feel. Uweb turns it into your style, and every site that speaks the Open Style Protocol can wear it.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='2' y='2' width='28' height='28' rx='9' fill='%233f37ff'/><path d='M10 9v8.2a6 6 0 0 0 12 0V9' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round'/></svg>">
+  <script src="osp/boot.js"></script>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="osp/kit.css">
+  <link rel="stylesheet" href="assistant.css">
+  <link rel="stylesheet" href="kit/ui.css">
+  <script type="module" src="site.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to your style</a>
+  <p class="demo-ribbon" id="demo-ribbon" hidden></p>
+  <header class="u-top">
+    <div class="wrap u-top-row">
+      <a class="u-brand" href="./"><span class="u-mark" id="u-mark"></span><span>Uweb</span></a>
+      <nav aria-label="Sections"><a href="#wall">Preview</a><a href="#tune">Fine-tune</a><a href="#wear">Wear it</a></nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero wrap" aria-labelledby="hero-h">
+      <h1 id="hero-h">The web, <span class="nowrap">your way.</span></h1>
+      <p class="hero-lede">Say how you want every site to feel. Your Uweb turns it into your style, and each site that speaks the Open Style Protocol redesigns itself to wear it.</p>
+      <form id="describe" class="describe osp-raised">
+        <label for="words" class="visually-hidden">Describe your style</label>
+        <input id="words" name="words" autocomplete="off" placeholder="dark, cosy, like a 90s game">
+        <button type="submit" class="btn osp-raised" id="make">Make my style</button>
+      </form>
+      <div class="tweaks" aria-label="Quick changes">
+        <button type="button" class="btn small secondary" data-tweak="make it calmer">Calmer</button>
+        <button type="button" class="btn small secondary" data-tweak="make it easier to read">Easier to read</button>
+        <button type="button" class="btn small secondary" data-tweak="make it bigger">Bigger</button>
+        <button type="button" class="btn small secondary" data-tweak="make it darker">Darker</button>
+        <button type="button" class="btn small secondary" data-tweak="make it lighter">Lighter</button>
+      </div>
+      <div id="understood-wrap" class="understood-wrap" hidden>
+        <p class="understood-h">What I understood</p>
+        <ul id="understood" class="understood"></ul>
+      </div>
+    </section>
+
+    <section class="wall-wrap" aria-labelledby="wall-h">
+      <div class="wrap">
+        <h2 id="wall-h" class="section-h">Four kinds of site, one style</h2>
+        <p class="section-lede">Each preview has its own look and its own rules. They wear your style through the same protocol a real site uses, and say no where their rules say no.</p>
+        <div id="wall" class="wall"></div>
+      </div>
+    </section>
+
+    <section class="wrap label-row" aria-labelledby="style-h">
+      <article class="tag osp-raised" aria-labelledby="style-h">
+        <p class="tag-kicker">Your style</p>
+        <h2 id="style-h"><span id="style-name">No style yet</span></h2>
+        <p id="style-words" class="tag-words"></p>
+        <div id="swatches" class="swatches" aria-hidden="true"></div>
+        <ul id="style-traits" class="traits"></ul>
+        <button type="button" class="btn small quiet" id="reset-style" hidden>Remove my style</button>
+      </article>
+      <div class="presets-box">
+        <h2 class="section-h">Or start from one of these</h2>
+        <div id="presets" class="presets"></div>
+      </div>
+    </section>
+
+    <section class="wrap tune-box" aria-labelledby="tune-h">
+      <h2 id="tune-h" class="section-h">Fine-tune</h2>
+      <form id="tune" class="tune" onsubmit="return false"><div id="tune-groups" class="tune-groups"></div></form>
+    </section>
+
+    <section class="wrap wear-box" id="wear" aria-labelledby="wear-h">
+      <h2 id="wear-h" class="section-h">Wear it on real sites</h2>
+      <p class="section-lede">Open a site and press <b>Wear my style</b> in its corner. It asks this Uweb in a window like this one, and you decide.</p>
+      <ul id="sites" class="sites"></ul>
+      <h3 class="log-h">Sites that asked</h3>
+      <p id="lent-empty" class="muted">None yet.</p>
+      <ul id="lent-log" class="lent-log"></ul>
+    </section>
+  </main>
+
+  <footer class="u-foot"><div class="wrap">Uweb is an entry to the Open Agentic Web Challenge. Your style is saved only in this browser on this device. Fonts are served from this site, so no font request reveals you to anyone else.</div></footer>
+
+  <button type="button" class="btn chat-toggle osp-raised" id="chat-toggle" aria-controls="assistant" aria-expanded="false">Ask Uweb</button>
+  <section id="assistant" class="drawer" aria-labelledby="assistant-heading">
+    <div class="drawer-head">
+      <h2 id="assistant-heading">Ask your Uweb</h2>
+      <button type="button" class="btn small quiet" data-close aria-label="Close the assistant">Close</button>
+    </div>
+    <div class="drawer-body">
+      <p class="assistant-note">Your messages go to the AI model in the settings below. Your saved style stays here.</p>
+      <p id="assistant-status" role="status">Connecting the assistant…</p>
+      <ul class="suggestions" data-suggestions aria-label="Try asking">
+        <li><button type="button">Make my style dark, cosy, like a 90s game.</button></li>
+        <li><button type="button">Which sites wore my style?</button></li>
+      </ul>
+      <div id="agent-app">
+        <div data-ns-slot="header"></div>
+        <div data-ns-slot="chat"></div>
+        <div data-ns-slot="agents" hidden></div>
+        <div data-ns-slot="settings"></div>
+      </div>
+    </div>
+  </section>
+  <script type="module">
+    import { UWEB_MARK } from "./kit/style-dock.js";
+    document.querySelector("#u-mark").innerHTML = UWEB_MARK;
+  </script>
+</body>
+</html>

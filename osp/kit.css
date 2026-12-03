@@ -1,0 +1,119 @@
+/* Open Style Protocol kit (OSP 0.1).
+   Maps the protocol's closed vocabulary to CSS. A site writes its own CSS against these
+   custom properties, with its own defaults on :root:
+
+     --ground --surface --ink --muted --accent --accent2 --line   colours
+     --font-display --font-body                                      type
+     --display-scale  (pixel faces run wide, so headings shrink)     type
+     --scale  --d  (density multiplier)  --radius --radius-lg        size and shape
+
+   When the site wears a visitor's style, osp/boot.js sets those properties and the
+   data-osp-* attributes on <html>. Every rule below also works on any element with the
+   attributes, so a preview can wear a style inside a page (add class "osp-scope").
+   Fonts are served from this site, so no font request reveals the visitor to a third party. */
+@import url("fonts.css");
+
+:root { --scale: 1; --d: 1; --dim: 0; --display-scale: 1; --display-tracking: -0.01em; }
+
+[data-osp-display="grotesk"] { --font-display: "Space Grotesk", system-ui, sans-serif; --display-scale: 1; --display-tracking: -0.02em; }
+[data-osp-display="serif"] { --font-display: "Fraunces", Georgia, serif; --display-scale: 1.04; --display-tracking: -0.01em; }
+[data-osp-display="pixel"] { --font-display: "Silkscreen", "Courier New", monospace; --display-scale: 0.74; --display-tracking: 0.02em; }
+[data-osp-display="terminal"] { --font-display: "VT323", "Courier New", monospace; --display-scale: 1.3; --display-tracking: 0.01em; }
+[data-osp-display="rounded"] { --font-display: "Nunito", system-ui, sans-serif; --display-scale: 1.02; --display-tracking: -0.01em; }
+[data-osp-display="mono"] { --font-display: "IBM Plex Mono", ui-monospace, monospace; --display-scale: 0.88; --display-tracking: -0.02em; }
+[data-osp-display="hyperlegible"] { --font-display: "Atkinson Hyperlegible", system-ui, sans-serif; --display-scale: 1; --display-tracking: 0; }
+[data-osp-display="lexend"] { --font-display: "Lexend", system-ui, sans-serif; --display-scale: 0.96; --display-tracking: 0; }
+[data-osp-display="system"] { --font-display: system-ui, -apple-system, "Segoe UI", sans-serif; --display-scale: 1; }
+
+[data-osp-body="grotesk"] { --font-body: "Space Grotesk", system-ui, sans-serif; }
+[data-osp-body="serif"] { --font-body: "Fraunces", Georgia, serif; }
+[data-osp-body="pixel"] { --font-body: "Silkscreen", monospace; }
+[data-osp-body="terminal"] { --font-body: "VT323", monospace; }
+[data-osp-body="rounded"] { --font-body: "Nunito", system-ui, sans-serif; }
+[data-osp-body="mono"] { --font-body: "IBM Plex Mono", ui-monospace, monospace; }
+[data-osp-body="hyperlegible"] { --font-body: "Atkinson Hyperlegible", system-ui, sans-serif; }
+[data-osp-body="lexend"] { --font-body: "Lexend", system-ui, sans-serif; }
+[data-osp-body="system"] { --font-body: system-ui, -apple-system, "Segoe UI", sans-serif; }
+
+[data-osp-density="compact"] { --d: 0.72; }
+[data-osp-density="cosy"] { --d: 1; }
+[data-osp-density="airy"] { --d: 1.45; }
+
+[data-osp-shape="sharp"] { --radius: 0px; --radius-lg: 0px; }
+[data-osp-shape="soft"] { --radius: 8px; --radius-lg: 14px; }
+[data-osp-shape="round"] { --radius: 16px; --radius-lg: 28px; }
+[data-osp-shape="bevel"] { --radius: 2px; --radius-lg: 3px; }
+
+/* Bevelled controls and panels: light top-left edge, dark bottom-right edge. */
+[data-osp-shape="bevel"] .osp-raised {
+  border: 3px solid;
+  border-color: color-mix(in srgb, var(--surface) 55%, white) color-mix(in srgb, var(--surface) 45%, black) color-mix(in srgb, var(--surface) 45%, black) color-mix(in srgb, var(--surface) 55%, white);
+  box-shadow: 3px 3px 0 color-mix(in srgb, var(--ground) 40%, black);
+}
+[data-osp-shape="bevel"] button.osp-raised:active, [data-osp-shape="bevel"] .osp-raised.btn:active {
+  border-color: color-mix(in srgb, var(--surface) 45%, black) color-mix(in srgb, var(--surface) 55%, white) color-mix(in srgb, var(--surface) 55%, white) color-mix(in srgb, var(--surface) 45%, black);
+  box-shadow: none; transform: translate(2px, 2px);
+}
+[data-osp-shape="sharp"] .osp-raised { box-shadow: 4px 4px 0 var(--ink); border: 2px solid var(--ink); }
+
+/* Textures: one overlay, never under text that matters (pointer-events none). */
+html[data-osp-texture] body::after, .osp-scope[data-osp-texture]::after {
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 2147483000;
+}
+.osp-scope { position: relative; isolation: isolate; }
+.osp-scope[data-osp-texture]::after { position: absolute; border-radius: inherit; }
+html[data-osp-texture="flat"] body::after, .osp-scope[data-osp-texture="flat"]::after { content: none; }
+[data-osp-texture="scanline"] body::after, .osp-scope[data-osp-texture="scanline"]::after {
+  background: repeating-linear-gradient(to bottom, transparent 0 2px, rgb(0 0 0 / 0.16) 2px 3px);
+}
+[data-osp-texture="grain"] body::after, .osp-scope[data-osp-texture="grain"]::after {
+  opacity: 0.11; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+[data-osp-texture="paper"] body::after, .osp-scope[data-osp-texture="paper"]::after {
+  opacity: 0.07; mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.04 .5' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)'/%3E%3C/svg%3E");
+}
+[data-osp-texture="grid"] body::after, .osp-scope[data-osp-texture="grid"]::after {
+  opacity: 0.35;
+  background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px);
+  background-size: 28px 28px;
+  mask-image: linear-gradient(to bottom, black, transparent 70%);
+}
+
+/* Late-night dimming, from the visitor's context rules. */
+html[data-osp]::before {
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 2147483001;
+  background: rgb(0 0 0 / var(--dim, 0));
+}
+
+/* Motion. */
+[data-osp-motion="none"] *, [data-osp-motion="none"] *::before, [data-osp-motion="none"] *::after {
+  animation-duration: 0s !important; animation-iteration-count: 1 !important; transition: none !important; scroll-behavior: auto !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  * { animation-duration: 0s !important; transition: none !important; }
+}
+
+/* Reading-friendly text: wider spacing, shorter lines, no italics, left aligned. */
+[data-osp-readable="on"] { letter-spacing: 0.035em; word-spacing: 0.14em; }
+[data-osp-readable="on"] :is(p, li, dd, td, label) { line-height: 1.8; text-align: left !important; }
+[data-osp-readable="on"] :is(p, li) { max-width: 62ch; }
+[data-osp-readable="on"] :is(em, i) { font-style: normal; font-weight: 700; }
+
+/* Bigger targets. */
+[data-osp-large="on"] :is(button, .btn, input, select, a.btn) { min-height: 48px; font-size: max(1rem, 1em); }
+[data-osp-size="large"] { min-height: 56px !important; font-size: 1.15em !important; padding-inline: 1.6em !important; }
+
+/* Regions a visitor's style hid or folded. */
+[data-osp-op="hide"] { display: none !important; }
+[data-osp-op="collapse"] { max-height: 2.6rem; overflow: hidden; opacity: 0.55; }
+
+/* Key controls in the visitor's accent (only after the site checked the label contrast). */
+[data-osp-tone="accent"] { background: var(--accent) !important; color: var(--c-ink, var(--ground)) !important; border-color: var(--accent) !important; }
+
+/* The change itself: one cross-fade with a slight lift. */
+::view-transition-old(root) { animation: 420ms cubic-bezier(.2, .7, .2, 1) both osp-out; }
+::view-transition-new(root) { animation: 520ms cubic-bezier(.2, .7, .2, 1) both osp-in; }
+@keyframes osp-out { to { opacity: 0; filter: blur(6px); transform: scale(0.985); } }
+@keyframes osp-in { from { opacity: 0; filter: blur(8px); transform: scale(1.015); } }
