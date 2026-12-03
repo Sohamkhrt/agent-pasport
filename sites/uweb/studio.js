@@ -1,4 +1,4 @@
-// The Uweb studio: describe your style in words, see it on four kinds of site at once,
+// The Uweb studio: describe your style in words, see it on three sites at once,
 // fine-tune it, and see which sites have worn it. Everything is saved on this device.
 import { PRESETS, VOCAB, FONT_NAMES, fromPreset, describe, finish } from "./osp/profile.js";
 import { UwebStore } from "./uweb-store.js";

@@ -32,7 +32,7 @@ npm run demo       # builds and serves all four sites, plus a scripted AI router
 ```
 
 1. Open **http://uweb.localhost:8081/**, type *dark, cosy, like a 90s game* and press
-   **Make my style**. The studio and its four preview sites change at once.
+   **Make my style**. The studio and its previews of the three demo sites change at once.
 2. Open **Bazaar Lane** from **Wear it on real sites**. Press **Wear my style** in the
    corner panel, then **Allow** and **Open my Uweb**.
 3. Uweb's window shows what Bazaar Lane says it will change. Press **Lend my style**.
