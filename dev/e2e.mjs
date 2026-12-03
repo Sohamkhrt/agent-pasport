@@ -13,9 +13,15 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const require = createRequire(import.meta.url);
-const { chromium, devices } = require("playwright");
+const playwright = require("playwright");
+const { devices } = playwright;
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const OUT = path.resolve(process.argv[2] || path.join(ROOT, "e2e-out"));
+// --browser chromium (default) | chrome (installed Google Chrome) | firefox (installed Firefox) | webkit
+const argv = process.argv.slice(2);
+const BROWSER = argv.includes("--browser") ? argv.splice(argv.indexOf("--browser"), 2)[1] : (process.env.E2E_BROWSER || "chromium");
+if (!["chromium", "chrome", "firefox", "webkit"].includes(BROWSER)) throw new Error(`Unknown --browser ${BROWSER}`);
+const ENGINE = BROWSER === "chrome" ? "chromium" : BROWSER;
+const OUT = path.resolve(argv[0] || path.join(ROOT, "e2e-out", BROWSER));
 const LOGS = fs.mkdtempSync(path.join(os.tmpdir(), "ap-logs-"));
 const AXE = fs.readFileSync(require.resolve("axe-core/axe.min.js"), "utf8");
 const PASSPORT = "http://passport.localhost:8081/";
@@ -49,7 +55,10 @@ await new Promise((resolve, reject) => {
   }, 200);
 });
 
-const browser = await chromium.launch();
+// chrome and firefox drive the copies installed on this machine (firefox over WebDriver BiDi).
+const CHANNEL = { chrome: "chrome", firefox: "moz-firefox" }[BROWSER];
+const browser = await playwright[ENGINE].launch(CHANNEL ? { channel: CHANNEL } : {});
+console.log(`Browser: ${BROWSER} ${browser.version()}`);
 const errors = [];
 const watch = (context, label) => context.on("page", (p) => {
   p.on("pageerror", (e) => errors.push(`${label} ${p.url()}: ${e.message}`));
@@ -103,6 +112,14 @@ async function openWindow(context, shop) {
   return win;
 }
 
+/** Press a button in the passport window that ends the request. The shop closes the window
+ *  as soon as it has the answer, which can land before the click itself reports back
+ *  (Firefox over WebDriver BiDi does this), so a window that closed counts as clicked. */
+async function finishIn(win, selector) {
+  try { await win.click(selector); }
+  catch (error) { if (!win.isClosed() && !/closed/i.test(error.message)) throw error; }
+}
+
 async function axe(page, label) {
   await page.addScriptTag({ content: AXE });
   const found = await page.evaluate(async () => {
@@ -146,7 +163,7 @@ try {
     await win.click(".asked label:has(input[name=language])");
     check("share button counts the ticked facts", /Share 4 facts/.test(await win.textContent("#share-btn")));
     await shot(win, "04-share-window");
-    await win.click("#share-btn");
+    await finishIn(win, "#share-btn");
     // The shop closes the window once it has the answer, so this shot is best effort.
     await win.waitForSelector(".stamp", { timeout: 3000 }).then(() => shot(win, "05-share-stamped")).catch(() => {});
 
@@ -191,7 +208,7 @@ try {
     const win = await openWindow(context, shop);
     const asked = await win.$$eval(".asked input", (els) => els.map((e) => e.name));
     check("kurta request pre-ticks size, colours, clothes budget, language", ["clothing_size", "colours", "clothes_budget", "language"].every((k) => asked.includes(k)) && !asked.includes("allergies"), asked.join(","));
-    await win.click("#share-btn");
+    await finishIn(win, "#share-btn");
     const answer = await answerAfter(shop, before, /From your passport/);
     check("reply comes in the shared language (Marathi)", /तुमच्या/.test(answer), answer);
     const greyed = await shop.$$eval(".kurta.greyed .fit", (els) => els.map((e) => e.textContent));
@@ -213,7 +230,7 @@ try {
     check("the link survives a reload, in this browser", /Linked/.test(await shop.textContent("#pb-badge")));
     const before = await ask(shop, "What should I order tonight?");
     const win = await openWindow(context, shop);
-    await win.click("#decline-btn");
+    await finishIn(win, "#decline-btn");
     const answer = await answerAfter(shop, before, /didn't share/);
     check("declining returns nothing and the shop carries on", !!answer && !(await shop.$(".dish.greyed")), answer);
     await context.close();
@@ -232,7 +249,7 @@ try {
     const win = await openWindow(context, shop);
     check("empty passport window explains and offers to fill it in", /passport is empty/i.test(await win.textContent("h1")));
     await shot(win, "10-share-window-empty");
-    await win.click("#decline-btn");
+    await finishIn(win, "#decline-btn");
     check("shop carries on after an empty passport", !!(await answerAfter(shop, before, /didn't share/)));
     await context.close();
   }
@@ -260,7 +277,9 @@ try {
 
   // 6. Phone layout.
   {
-    const context = await browser.newContext({ ...devices["iPhone 13"] });
+    // Firefox has no mobile emulation (isMobile), so it gets the phone's size and touch only.
+    const { isMobile, ...phone } = devices["iPhone 13"];
+    const context = await browser.newContext(ENGINE === "firefox" ? phone : { ...phone, isMobile });
     watch(context, "mobile");
     const pp = await fillPassport(context);
     await shot(pp, "12-mobile-passport");

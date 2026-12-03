@@ -21,7 +21,7 @@ and the stock browser runtime from its `agentify-website` skill (vendored unchan
 Needs Node 22+ and Chrome or Firefox (they resolve `*.localhost` to your machine).
 
 ```shell
-npm install        # only axe-core, for the accessibility checks
+npm install        # dev tools only: axe-core and Playwright, for the checks
 npm run demo       # builds and serves all three sites, plus a scripted AI router
 ```
 
@@ -145,13 +145,17 @@ Each site must be its own origin (passport and shops must not share storage).
 
 ```shell
 npm test        # unit tests: relevance rules, cleaning, profiles, migration, fit rules
-npm run e2e     # builds, serves, and drives Chromium through every scenario
+npm run e2e          # builds, serves, and drives Playwright's Chromium through every scenario
+npm run e2e:chrome   # the same, in the Google Chrome installed on this machine
+npm run e2e:firefox  # the same, in the Firefox installed on this machine (WebDriver BiDi)
 ```
 
 The end-to-end run (`dev/e2e.mjs`, 37 checks) covers both shops, an unticked fact that
 must not arrive, declining, a link that survives a reload, an empty passport, no passport
 linked, wrong addresses (a shop, a misspelt network name), the phone layout, axe-core on every page and the share window, and the three servers' request
-logs. Screenshots land in `e2e-out/`; a copy is in `docs/screenshots/`.
+logs. Screenshots land in `e2e-out/<browser>/`; a copy is in `docs/screenshots/`.
+All 37 pass in Chrome 158 and Firefox 161. For the default Chromium run, fetch its engine
+once with `npx playwright install chromium`.
 
 Checked in Chromium only so far. Firefox and Safari still need a manual pass (Safari needs
 `*.localhost` mapped in `/etc/hosts`).
