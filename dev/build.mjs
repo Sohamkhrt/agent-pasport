@@ -46,6 +46,14 @@ for (const [id, site] of Object.entries(SITES)) {
   fs.writeFileSync(manifestFile, JSON.stringify(manifest, null, 2) + "\n");
 
   fs.writeFileSync(path.join(dest, "kit/demo-config.js"), demoConfig(id));
+  // Uweb's preview wall dresses a tiny copy of each site under that site's real contract.
+  if (id === "uweb") {
+    fs.mkdirSync(path.join(dest, "contracts"), { recursive: true });
+    for (const w of WEARERS) {
+      const src = path.join(ROOT, "sites", SITES[w].folder, "style-contract.json");
+      if (fs.existsSync(src)) fs.copyFileSync(src, path.join(dest, "contracts", `${w}.json`));
+    }
+  }
   // Static hosts that read _headers (Netlify, Cloudflare Pages) then allow other origins
   // to fetch the public agent files, as spec §3.3 requires. GitHub Pages already does.
   fs.writeFileSync(path.join(dest, "_headers"), "/*\n  Access-Control-Allow-Origin: *\n");

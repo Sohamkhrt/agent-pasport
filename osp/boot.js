@@ -18,20 +18,25 @@
     for (var j = 0; j < root.style.length; j += 1) if (root.style[j].indexOf("--") === 0) props.push(root.style[j]);
     props.forEach(function (p) { root.style.removeProperty(p); });
     if (document.body) {
-      document.querySelectorAll("[data-osp-op]").forEach(function (el) { el.removeAttribute("data-osp-op"); });
-      document.querySelectorAll("[data-osp-tone]").forEach(function (el) { el.removeAttribute("data-osp-tone"); el.removeAttribute("data-osp-size"); el.style.removeProperty("--c-ink"); });
+      document.querySelectorAll("[data-osp-op]").forEach(function (el) { if (el.closest(".osp-scope")) return; el.removeAttribute("data-osp-op"); });
+      document.querySelectorAll("[data-osp-tone]").forEach(function (el) { if (el.closest(".osp-scope")) return; el.removeAttribute("data-osp-tone"); el.removeAttribute("data-osp-size"); el.style.removeProperty("--c-ink"); });
     }
   }
+
+  // Previews (.osp-scope) wear their own plans; the page's style leaves them alone.
+  function own(el) { return !el.closest(".osp-scope"); }
 
   function regions(applied) {
     if (!applied) return;
     var r = applied.regions || {};
     document.querySelectorAll("[data-osp-region]").forEach(function (el) {
+      if (!own(el)) return;
       var op = r[el.getAttribute("data-osp-region")];
       if (op) el.setAttribute("data-osp-op", op); else el.removeAttribute("data-osp-op");
     });
     var a = applied.attrs || {}, v = applied.vars || {};
     document.querySelectorAll("[data-osp-control]").forEach(function (el) {
+      if (!own(el)) return;
       var name = el.getAttribute("data-osp-control");
       if (a["data-c-" + name] === "accent") {
         el.setAttribute("data-osp-tone", "accent");

@@ -1,7 +1,16 @@
-// The preview wall: four tiny everyday sites, each with its own default look and its own
-// style contract, wearing the visitor's style through the same protocol as real sites.
+// The preview wall: a tiny copy of each demo site, in that site's own default look, wearing
+// the visitor's style under that site's real style contract (copied here by the build, so
+// the preview says yes and no exactly where the real site will).
 import { composePlan, checkPlan } from "./osp/plan.js";
 import { paintScope } from "./own-style.js";
+import { DEMO } from "./kit/demo-config.js";
+
+/** Which real site each preview stands for. */
+const SITE_OF = { shop: "bazaar", call: "huddle", music: "loop" };
+const CONTRACTS = Object.fromEntries(await Promise.all(Object.values(SITE_OF).map(async (id) => {
+  const r = await fetch(new URL(`./contracts/${id}.json`, import.meta.url), { cache: "no-store" });
+  return [id, r.ok ? await r.json() : null];
+})));
 
 export const MINIS = [
   {
@@ -14,7 +23,7 @@ export const MINIS = [
       controls: { pay: { label: "Pay button", tones: ["brand", "accent"] } },
     },
     html: `
-      <div class="m-bar"><b class="m-logo">Shop</b><span class="m-search"></span><span class="m-pill" data-osp-control="pay">Pay</span></div>
+      <div class="m-bar"><b class="m-logo">Bazaar Lane</b><span class="m-search"></span><span class="m-pill" data-osp-control="pay">Pay</span></div>
       <div class="m-promo" data-osp-region="promo">Winter sale: 20% off</div>
       <ul class="m-items">${["#a", "#b", "#a", "#b"].map((_, i) => `<li class="m-item osp-raised"><span class="m-art m-art${i % 2}"></span><b>Item ${i + 1}</b><span>₹${[549, 1799, 349, 2499][i]}</span></li>`).join("")}</ul>`,
   },
@@ -27,21 +36,10 @@ export const MINIS = [
       controls: { leave: { label: "Leave button", tones: ["brand"], why: "Leave stays red so everyone can find it" } },
     },
     html: `
+      <div class="m-callbar"><b class="m-logo">Huddle</b><span class="m-rec" data-osp-region="recording">● Rec</span></div>
       <div class="m-tiles">${["AK", "RM", "SN", "JP"].map((n, i) => `<span class="m-tile${i === 0 ? " m-speaker" : ""}"><span class="m-face">${n}</span></span>`).join("")}</div>
       <div class="m-react" data-osp-region="reactions"><span>👏</span><span>🎉</span><span>❤️</span></div>
       <div class="m-controls"><span class="m-ctl"></span><span class="m-ctl"></span><span class="m-leave" data-osp-control="leave">Leave</span></div>`,
-  },
-  {
-    id: "sheet", title: "A spreadsheet", host: "sheet.example",
-    contract: {
-      site: "A spreadsheet", kind: "sheet",
-      fonts: { body: { refuse: ["pixel", "terminal", "serif"], instead: "mono", why: "numbers must line up in columns" } },
-      variants: { rows: { label: "Row height", default: "normal", options: { normal: ["compact"], roomy: ["airy", "readable", "calm", "plain"] } } },
-      regions: { toolbar: { label: "Toolbar", role: "chrome", allow: ["collapse"], instead: { op: "collapse", text: "folded it" } } },
-    },
-    html: `
-      <div class="m-toolbar" data-osp-region="toolbar"><span></span><span></span><span></span><span></span><span></span></div>
-      <table class="m-grid"><tbody>${[["Month", "Spend", "Saved"], ["Oct", "18,200", "4,100"], ["Nov", "16,950", "5,300"], ["Dec", "21,400", "2,800"]].map((r, i) => `<tr>${r.map((c) => (i ? `<td>${c}</td>` : `<th>${c}</th>`)).join("")}</tr>`).join("")}</tbody></table>`,
   },
   {
     id: "music", title: "A music player", host: "music.example",
@@ -52,20 +50,31 @@ export const MINIS = [
       controls: { play: { label: "Play button", tones: ["brand", "accent"] } },
     },
     html: `
+      <div class="m-upsell" data-osp-region="upsell">Loop Plus: no ads</div>
       <div class="m-player"><span class="m-cover"><span class="m-hole"></span></span>
-      <div class="m-track"><b>Night drive</b><span>Loop Radio</span><span class="m-progress"><i></i></span>
+      <div class="m-track"><b>Night Drive</b><span data-osp-region="credits">Mira Sol</span><span class="m-progress"><i></i></span>
       <span class="m-play" data-osp-control="play">▶</span></div></div>
       <div class="m-vis" data-osp-region="visualiser">${Array.from({ length: 16 }, (_, i) => `<i style="--h:${[30, 70, 45, 90, 60, 35, 80, 50, 65, 40, 85, 55, 30, 75, 45, 60][i]}%"></i>`).join("")}</div>`,
   },
 ];
 
+/** The site a preview stands for: its name, address and contract. */
+function siteOf(m) {
+  const id = SITE_OF[m.id];
+  const site = DEMO.sites.find((x) => x.id === id) || {};
+  return { name: site.name || m.title, url: site.url || "#", host: site.url ? new URL(site.url).host : m.host, contract: CONTRACTS[id] || m.contract };
+}
+
 export function buildWall(root) {
-  root.innerHTML = MINIS.map((m) => `
+  root.innerHTML = MINIS.map((m) => {
+    const site = siteOf(m);
+    return `
     <figure class="mini" data-mini="${m.id}">
-      <div class="mini-chrome"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="mini-host">${m.host}</span></div>
+      <div class="mini-chrome"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="mini-host">${site.host}</span></div>
       <div class="mini-page osp-scope mini-${m.id}" aria-hidden="true">${m.html}</div>
-      <figcaption class="mini-note"><b>${m.title}</b> <span class="mini-what"></span></figcaption>
-    </figure>`).join("");
+      <figcaption class="mini-note"><a href="${site.url}" target="_blank" rel="noopener"><b>${site.name}</b></a> <span class="mini-what"></span></figcaption>
+    </figure>`;
+  }).join("");
 }
 
 /** Dress every preview in the profile (or back to their own looks with null). */
@@ -76,7 +85,8 @@ export function dressWall(root, profile) {
     const page = fig.querySelector(".mini-page");
     const note = fig.querySelector(".mini-what");
     if (!profile) { paintScope(page, null); note.textContent = "in its own look"; continue; }
-    const result = checkPlan(composePlan(profile, m.contract), m.contract);
+    const { contract } = siteOf(m);
+    const result = checkPlan(composePlan(profile, contract), contract);
     paintScope(page, result.applied);
     const changes = result.granted.filter((g) => g !== "your colours").slice(0, 2).join(", ");
     note.textContent = result.refused.length ? `${changes}. Said no to ${result.refused[0].asked}.` : changes;

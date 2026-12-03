@@ -170,7 +170,8 @@ try {
     check("Uweb turns plain words into a named style", /Night arcade/.test(await uw.textContent("#style-name")), await uw.textContent("#style-name"));
     check("Uweb says how it read the words", (await uw.$$("#understood li")).length >= 2);
     check("the studio wears the new style itself", (await attr(uw, "data-osp-display")) === "pixel");
-    check("the wall previews four kinds of site", (await uw.$$("#wall [data-mini]")).length === 4, (await uw.$$("#wall [data-mini]")).length);
+    check("the Huddle preview hides its reactions, as the real call does", (await uw.getAttribute('[data-mini="call"] [data-osp-region="reactions"]', "data-osp-op")) === "hide");
+    check("the wall previews the three demo sites", (await uw.$$("#wall [data-mini]")).length === 3 && /Huddle/.test(await uw.textContent("#wall")), (await uw.$$("#wall [data-mini]")).length);
     await shot(uw, "03-uweb-arcade");
     await shot(uw, "03b-uweb-arcade-full", true);
     axeReport.uwebStyled = await axe(uw, "Uweb (Night arcade)");
