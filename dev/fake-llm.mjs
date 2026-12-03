@@ -38,6 +38,9 @@ function decide(body) {
     const read = [...tools.keys()].find((n) => /^website_get_(menu|catalog)$/.test(n));
     const recommend = /order|recommend|suggest|what should|tonight|find me|for a|tailor|fit me|hungry|wedding|gift/i.test(userText);
     if (!recommend) {
+      const expert = [...tools.keys()].find((n) => /_expert$/.test(n));
+      if (expert && !called(expert)) return { call: expert, args: { request: userText } };
+      if (expert) return { text: plainText(results[expert]) };
       if (read && !called(read)) return { call: read, args: {} };
       return { text: answerQuestion(userText, unwrap(results[read])) };
     }
@@ -79,7 +82,20 @@ function decide(body) {
     return { text: shared && Object.keys(shared).length ? JSON.stringify(shared) : "The visitor chose not to share." };
   }
 
-  // The passport's own page.
+  // A shop's specialist: answers from the page's own data.
+  const read = [...tools.keys()].find((n) => /^website_get_(menu|catalog)$/.test(n));
+  if (read && !tools.has("visitor_passport")) {
+    if (!called(read)) return { call: read, args: {} };
+    return { text: answerQuestion(userText, unwrap(results[read])) };
+  }
+
+  // The passport's front agent on its own page delegates to its clerk.
+  if (tools.has("disclosure_clerk")) {
+    if (!called("disclosure_clerk")) return { call: "disclosure_clerk", args: { request: userText } };
+    return { text: plainText(results.disclosure_clerk) };
+  }
+
+  // The passport's clerk, on the passport's own page.
   if (tools.has("website_get_passport")) {
     if (!called("website_get_passport")) return { call: "website_get_passport", args: {} };
     const data = unwrap(results.website_get_passport);
@@ -95,6 +111,16 @@ function decide(body) {
 function unwrap(text) {
   const value = extractJson(String(text || "")) || {};
   return value.result && typeof value.result === "object" ? value.result : value;
+}
+
+/** A sub-agent's answer: plain text, or text inside the runtime's {"cruse":1,"text"} wrapper. */
+function plainText(raw) {
+  const text = String(raw || "");
+  try {
+    const outer = JSON.parse(text);
+    if (outer && typeof outer.text === "string") return outer.text;
+  } catch { /* plain text */ }
+  return text;
 }
 
 function nameOfCall(turn, id) {

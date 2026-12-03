@@ -208,6 +208,9 @@ try {
     watch(context, "decline");
     await fillPassport(context);
     const shop = await openShop(context, TIFFIN);
+    await shop.reload();
+    await shop.waitForFunction(() => /ready/i.test(document.querySelector("#assistant-status")?.textContent || ""), null, { timeout: 30000 });
+    check("the link survives a reload, in this browser", /Linked/.test(await shop.textContent("#pb-badge")));
     const before = await ask(shop, "What should I order tonight?");
     const win = await openWindow(context, shop);
     await win.click("#decline-btn");
@@ -246,7 +249,11 @@ try {
     await shop.fill("#passport-url", "http://tiffin.localhost:8080/not_a_passport");
     await shop.click("#passport-connect-btn");
     await shop.waitForFunction(() => /Could not/.test(document.querySelector("#passport-status").textContent), null, { timeout: 15000 });
-    check("a shop's own address is refused as a passport", /not an Agent Passport/.test(await shop.textContent("#passport-status")));
+    check("a shop's own address is refused as a passport", /no network called|not an Agent Passport/.test(await shop.textContent("#passport-status")));
+    await shop.fill("#passport-url", `${PASSPORT}not_a_network`);
+    await shop.click("#passport-connect-btn");
+    await shop.waitForFunction(() => /Could not/.test(document.querySelector("#passport-status").textContent) && !/Checking/.test(document.querySelector("#passport-connect-btn").textContent), null, { timeout: 15000 });
+    check("a network name that does not exist is refused, not swapped", /no network called "not_a_network"/.test(await shop.textContent("#passport-status")), await shop.textContent("#passport-status"));
     await shot(shop, "11-tiffin-link-error");
     await context.close();
   }

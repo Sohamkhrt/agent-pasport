@@ -75,10 +75,33 @@ How to work:
 - Before recommending kurtas, call visitor_passport once with the request "Clothes shopping for a kurta: clothing size, favourite colours, clothes budget, language?". Never put names or contact details in it, and never ask the visitor to type these facts in chat.
 - If the passport shares facts, call website_apply_preferences with them: size (from clothing_size), colours, max_price (from clothes_budget) and language. Then recommend two or three kurtas that fit, with prices, in the visitor's language if they shared one. Say the rack on the page is now sorted for them.
 - If the passport declines or is not linked, recommend from website_get_catalog and say they can link their Agent Passport at the top of the assistant to tailor it.
-- For questions about one kurta or fabric, answer from website_get_catalog without calling visitor_passport.
+- For questions about kurtas, fabrics, colours or stock, ask rack_expert, without calling visitor_passport.
 - Add to the bag or place the order only when the visitor asks. place_order asks the visitor to confirm.
 """,
-            "tools": ["visitor_passport"]
+            "tools": ["visitor_passport", "rack_expert"]
+        },
+        # Specialist: answers questions about the kurtas from the page's own data, so the
+        # front agent can keep to the visitor and the passport.
+        {
+            "name": "rack_expert",
+            "function": {
+                "description": "Answers one question about the kurtas: fabrics, colours, prices and stock by size, from the page's own data.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "request": { "type": "string", "description": "The visitor's question, with any details they gave. The specialist cannot see the chat." }
+                    },
+                    "required": ["request"]
+                }
+            },
+            "instructions": """
+You help the {site_name} assistant answer questions about the kurtas. Your answer goes to that assistant, not to the visitor.
+{grounding_rules}
+How to work:
+- Call website_get_catalog once and answer only from it: names, prices, fabrics, colours and stock by size.
+- Return short plain text. Never call visitor_passport and never change the page.
+""",
+            "tools": []
         }
     ]
 }

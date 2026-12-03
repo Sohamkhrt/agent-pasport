@@ -37,6 +37,9 @@ for (const [id, site] of Object.entries(SITES)) {
   fs.writeFileSync(manifestFile, JSON.stringify(manifest, null, 2) + "\n");
 
   fs.writeFileSync(path.join(dest, "kit/demo-config.js"), demoConfig(id));
+  // Static hosts that read _headers (Netlify, Cloudflare Pages) then allow other origins
+  // to fetch the public agent files, as spec §3.3 requires. GitHub Pages already does.
+  fs.writeFileSync(path.join(dest, "_headers"), "/*\n  Access-Control-Allow-Origin: *\n");
 
   const result = spawnSync(process.execPath, [
     path.join(VENDOR, "scripts/build_network.mjs"),

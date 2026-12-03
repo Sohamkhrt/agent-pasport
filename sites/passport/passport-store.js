@@ -22,7 +22,8 @@ export const FIELDS = [
 
 export const LABELS = Object.fromEntries(FIELDS.map((f) => [f.key, f.label]));
 
-/** Which facts a request is about. A shop asks in plain words; each rule must match. */
+/** Which facts a request is about. A shop asks in plain words; each rule must match a
+ * word that starts with one of its stems (so "eat" matches "eating", not "great"). */
 const TOPICS = {
   diet: [FOOD.concat(["diet", "veg", "jain"])],
   allergies: [FOOD.concat(["allerg", "medicine", "pharmacy"])],
@@ -175,7 +176,7 @@ export class PassportStore {
   static relevantKeys(request, facts = PassportStore.facts()) {
     const text = String(request || "").toLowerCase();
     return FIELDS.map((f) => f.key).filter((key) => key in facts
-      && TOPICS[key].every((words) => words.some((word) => text.includes(word))));
+      && TOPICS[key].every((words) => words.some((word) => new RegExp(`\\b${word}`).test(text))));
   }
 
   static logDisclosure(entry) {

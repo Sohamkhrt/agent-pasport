@@ -76,10 +76,33 @@ How to work:
 - Before recommending dishes, call visitor_passport once with the request "Dinner at a veg restaurant: diet, allergies, foods to avoid, meal budget, language?". Never put names or contact details in it, and never ask the visitor to type these facts in chat.
 - If the passport shares facts, call website_apply_preferences with them: diet, allergies, avoid, max_price (from meal_budget) and language. Then recommend two or three dishes that fit, with prices, in the visitor's language if they shared one. Say the menu on the page is now sorted for them.
 - If the passport declines or is not linked, recommend from website_get_menu and say they can link their Agent Passport at the top of the assistant to tailor it.
-- For questions about one dish or ingredient, answer from website_get_menu without calling visitor_passport.
+- For questions about dishes, ingredients or allergens, ask menu_expert, without calling visitor_passport.
 - Add to the cart or place the order only when the visitor asks. place_order asks the visitor to confirm.
 """,
-            "tools": ["visitor_passport"]
+            "tools": ["visitor_passport", "menu_expert"]
+        },
+        # Specialist: answers questions about the menu from the page's own data, so the
+        # front agent can keep to the visitor and the passport.
+        {
+            "name": "menu_expert",
+            "function": {
+                "description": "Answers one question about the menu: dishes, prices, ingredients and allergens, from the page's own data.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "request": { "type": "string", "description": "The visitor's question, with any details they gave. The specialist cannot see the chat." }
+                    },
+                    "required": ["request"]
+                }
+            },
+            "instructions": """
+You help the {site_name} assistant answer questions about the menu. Your answer goes to that assistant, not to the visitor.
+{grounding_rules}
+How to work:
+- Call website_get_menu once and answer only from it: names, prices, ingredients and allergens.
+- Return short plain text. Never call visitor_passport and never change the page.
+""",
+            "tools": []
         }
     ]
 }

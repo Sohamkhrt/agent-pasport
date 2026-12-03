@@ -142,6 +142,13 @@ export class PassportBar {
       engine.onLinkRequired = async () => value;
       const linked = await engine.resolveLink(PassportBar.SLOT, top.network, top.base, null);
       if (!linked) throw new Error("No passport network at that address.");
+      // Spec §3.2: a named network must match exactly. The runtime's link prompt falls
+      // back to a site's only network; the bar does not.
+      const typed = new URL(value).pathname.split("/").filter(Boolean).pop();
+      const resolved = new URL(linked).pathname.split("/").filter(Boolean).pop();
+      if (typed && !new URL(value).pathname.endsWith("/") && typed !== resolved) {
+        throw new Error(`there is no network called "${typed}" at that address.`);
+      }
       await PassportBar.checkIsPassport(linked);
       PassportBar.root.classList.remove("pb-glow");
       PassportBar.render("linked", "Passport connected. Ask the assistant anything.");
@@ -225,7 +232,7 @@ export class PassportBar {
 
   static plain(message) {
     const text = String(message || "unknown error");
-    if (/fetch|network|Failed/i.test(text)) return "the address did not answer. Check it and try again.";
+    if (/Failed to fetch|NetworkError|Load failed/i.test(text)) return "the address did not answer. Check it and try again.";
     return text.replace(/nsDeploy /g, "");
   }
 }

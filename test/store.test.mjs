@@ -75,3 +75,8 @@ test("values read well", () => {
   assert.equal(showValue("allergies", ["peanut", "dairy"]), "peanut, dairy");
   assert.equal(showValue("diet", "jain"), "Jain");
 });
+
+test("stems match at the start of a word only", () => {
+  assert.deepEqual(PassportStore.relevantKeys("A great seat by the window, language?", SAMPLES.asha.facts), ["language"]);
+  assert.ok(PassportStore.relevantKeys("What do you like eating?", SAMPLES.asha.facts).includes("diet"));
+});

@@ -74,6 +74,25 @@ selective disclosure, re-ranking) is the real runtime. For real models, see belo
 The passport's `agent_passport.network.json` is public (spec §1.1), so it holds rules
 only. Facts live in the passport origin's `localStorage` on the visitor's device.
 
+## Conformance
+
+Against the MVP spec (Profile 0.3) and the challenge's submission requirements:
+
+| Requirement | How it is met |
+| --- | --- |
+| Public `.json` network (spec §2, §3.3) | Each site publishes `agent-manifest.json`, `<network>.network.json` (resolved, data-only Neuro SAN HOCON), `links.json` and discovery files, built by the skill's own `build_network.mjs` |
+| Multi-agent network (§2.1, §6) | Every network has two agents: a front agent and a specialist (`menu_expert`, `rack_expert`, `disclosure_clerk`) |
+| Browser runtime (§3.1) | The skill's stock runtime, vendored unchanged in `vendor/agentify-website/` |
+| UI for people | Chat on every page, plus the passport editor and its approval window |
+| LLM and key settings (§4) | The runtime's **AI model settings**: default router in the manifest, optional BYOK, keys kept in the browser |
+| Agents use the site | Registered site actions (`get_menu`, `apply_preferences`, `add_item`, `place_order`, …); the irreversible one asks first |
+| Called by other agentic sites | The passport is called from both shops through a link slot; it shares one bridge action |
+| Consent before contact (§3.2) | The runtime's consent card names the passport's origin and request before any contact |
+| Exact network match (§3.2) | The runtime resolves exact names; the passport bar also refuses a typed name that does not exist rather than letting the link prompt fall back to another network |
+| Caller-owned binding (§3.3) | The link lives in the shop origin's browser storage; `links.json` is never changed |
+| CORS for public artifacts (§3.3) | `serve_site.mjs` locally; the build writes `_headers` for Netlify or Cloudflare Pages; GitHub Pages allows it by default |
+| HTTPS in production (§3.3) | `build:prod` refuses non-https origins |
+
 ## What makes it a good citizen of the agentic web
 
 - **Any shop can adopt it with one slot** and one `apply_preferences` action. Nothing in
@@ -115,8 +134,12 @@ Each site must be its own origin (passport and shops must not share storage).
 
 1. Copy `dev/deploy.example.json` to `dev/deploy.json` with three `https://` origins.
 2. `npm run build:prod` writes `dist/prod/{passport,tiffin,kurta}/`, static files only.
-3. Publish each folder at its origin, with CORS allowed for the JSON files and the bridge
-   page frameable, as the skill's `bundle_and_hosting.md` describes.
+3. Publish each folder at its origin. The simplest free path is three Netlify sites
+   (drag each folder onto app.netlify.com/drop, or link the repo three times with a
+   different publish folder). Pick the three site names first, since the build needs
+   their addresses. The `_headers` file in each folder allows the cross-origin fetches.
+4. The hosted sites use BYOK: visitors (and judges) add their own key in **AI model
+   settings**. A keyless hosted default would need a server-side router you run and pay for.
 
 ## Tests
 
@@ -125,9 +148,9 @@ npm test        # unit tests: relevance rules, cleaning, profiles, migration, fi
 npm run e2e     # builds, serves, and drives Chromium through every scenario
 ```
 
-The end-to-end run (`dev/e2e.mjs`, 35 checks) covers both shops, an unticked fact that
-must not arrive, declining, an empty passport, no passport linked, a wrong address, the
-phone layout, axe-core on every page and the share window, and the three servers' request
+The end-to-end run (`dev/e2e.mjs`, 37 checks) covers both shops, an unticked fact that
+must not arrive, declining, a link that survives a reload, an empty passport, no passport
+linked, wrong addresses (a shop, a misspelt network name), the phone layout, axe-core on every page and the share window, and the three servers' request
 logs. Screenshots land in `e2e-out/`; a copy is in `docs/screenshots/`.
 
 Checked in Chromium only so far. Firefox and Safari still need a manual pass (Safari needs
