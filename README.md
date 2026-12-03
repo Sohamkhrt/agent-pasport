@@ -8,13 +8,20 @@ its assistant *ask* your passport what you need. The answer is never automatic: 
 passport opens its own window, shows exactly what was asked, and you tick what that shop
 may learn. The shop's menu re-ranks around you, and the reply comes in your language.
 
+Every shop has a border officer at its entrance. The officer greets you, checks your
+passport and asks you, at the desk, before the shop's assistant may read anything. Every
+border you cross stamps your passport: an ink stamp per site, with the date and exactly
+what you declared, kept in a visa book on your own device.
+
 An entry for the [Open Agentic Web Challenge](https://cognizant-agenticweb.devpost.com/),
 built on the [Worldwide Agentic Web MVP spec](https://github.com/cognizant-ai-labs/agentic-web/blob/main/docs/worldwide_agentic_web_mvp_spec.md)
 and the stock browser runtime from its `agentify-website` skill (vendored unchanged).
 
-| The passport | Its approval window | A shop, tailored |
+| The officer at the border | Asking at the desk | Its approval window |
 | --- | --- | --- |
-| ![Passport](docs/screenshots/01-passport-filled.png) | ![Share window](docs/screenshots/04-share-window.png) | ![Tiffin Corner](docs/screenshots/06-tiffin-tailored.png) |
+| ![Arrival](docs/screenshots/02-tiffin-arrival.png) | ![Border desk](docs/screenshots/04-tiffin-desk-asks.png) | ![Share window](docs/screenshots/05-share-window.png) |
+| **A shop, stamped and tailored** | **Your stamps** | **Phone** |
+| ![Tiffin Corner](docs/screenshots/07-tiffin-tailored.png) | ![Stamps](docs/screenshots/08-passport-stamped.png) | ![Phone](docs/screenshots/14-mobile-tiffin.png) |
 
 ## Try it in one minute
 
@@ -26,11 +33,12 @@ npm run demo       # builds and serves all three sites, plus a scripted AI route
 ```
 
 1. Open **http://passport.localhost:8081/** and press **Use Asha's sample**.
-2. Under **Try it at a demo shop**, open **Tiffin Corner**, then press **Link passport**.
-3. Ask *What should I order tonight?* Allow the card, open your passport's window,
-   untick anything you like, and press **Share**.
-4. Watch the menu re-rank, read **Where your data went**, then see the new stamp back on
-   your passport. Do the same at **Kurta Ghar**: same passport, different facts asked.
+2. Under **Try it at a demo shop**, open **Tiffin Corner**. Officer Kiran asks for your
+   passport: press **Show my passport**.
+3. Ask *What should I order tonight?* The officer asks at the desk: press **Show my
+   passport**, then **Open my passport**, untick anything you like, and press **Declare**.
+4. Watch the menu re-rank, read **Where your data went**, then see the shop's ink stamp
+   in your passport's visa book. Do the same at **Kurta Ghar**: same passport, different facts asked.
 
 `npm run demo` needs no AI key: answers come from `dev/fake-llm.mjs`, a scripted router,
 and every page says so. Everything else (link binding, consent card, cross-origin window,
@@ -54,19 +62,23 @@ selective disclosure, re-ranking) is the real runtime. For real models, see belo
 1. **A slot, not a partner.** Each shop's network declares an unbound link slot,
    `visitor_passport` (`link_slots` in `sites/tiffin/tiffin_corner.hocon`). The shop
    publishes no passport URL and keeps a closed peer policy.
-2. **Caller-owned binding (spec §3.3).** **Link passport** binds the slot to the visitor's
+2. **Caller-owned binding (spec §3.3).** Showing your passport at the border desk binds the slot to the visitor's
    passport in that browser only: the runtime's own `resolveLink` validates the address,
    allows its origin for the tab and stores it in the shop origin's `localStorage`. The
-   bar also refuses agent sites that are not passports. Opening a shop from the passport
+   desk also refuses agent sites that are not passports. Opening a shop from the passport
    page (`#passport=<url>`) fills the address in; linking still needs a click.
-3. **Consent first.** When the shop's agent calls `visitor_passport`, the runtime shows its
-   consent card before any contact, then fetches the passport's public network and runs
+3. **Consent first, at the desk.** When the shop's agent calls `visitor_passport`, the
+   runtime raises its consent card before any contact. The officer asks the same question
+   at the border desk (the passport's origin and the request) and your click there answers
+   the runtime's own card; "Not now" declines it. Only then does the runtime contact it, then fetches the passport's public network and runs
    it in the shop's tab on the shop's router.
 4. **A window on the passport's own origin.** The passport shares one bridge action,
    `share_needs`. It is a "write", so it runs in a window on the passport's origin: a
    hidden frame would get partitioned storage and see nothing. The window pre-ticks only
    the facts the request is about (a food request never sees your clothing size), keeps
-   the rest folded and off, lets you answer as another profile, and stamps the log.
+   the rest folded and off, lets you answer as another profile, and ends with the shop's
+   own ink stamp. The visa book on the passport page draws one stamp per site per day from
+   that log (`sites/passport/stamp-art.js`).
 5. **Only what you ticked returns**, once, for that request. The shop's agent passes it to
    its own `website_apply_preferences`, which greys and sorts the page with reasons
    ("Has peanut", "No L in stock"), and the shop shows chips with **Show everything**.
@@ -88,7 +100,7 @@ Against the MVP spec (Profile 0.3) and the challenge's submission requirements:
 | Agents use the site | Registered site actions (`get_menu`, `apply_preferences`, `add_item`, `place_order`, …); the irreversible one asks first |
 | Called by other agentic sites | The passport is called from both shops through a link slot; it shares one bridge action |
 | Consent before contact (§3.2) | The runtime's consent card names the passport's origin and request before any contact |
-| Exact network match (§3.2) | The runtime resolves exact names; the passport bar also refuses a typed name that does not exist rather than letting the link prompt fall back to another network |
+| Exact network match (§3.2) | The runtime resolves exact names; the border desk also refuses a typed name that does not exist rather than letting the link prompt fall back to another network |
 | Caller-owned binding (§3.3) | The link lives in the shop origin's browser storage; `links.json` is never changed |
 | CORS for public artifacts (§3.3) | `serve_site.mjs` locally; the build writes `_headers` for Netlify or Cloudflare Pages; GitHub Pages allows it by default |
 | HTTPS in production (§3.3) | `build:prod` refuses non-https origins |
@@ -150,11 +162,11 @@ npm run e2e:chrome   # the same, in the Google Chrome installed on this machine
 npm run e2e:firefox  # the same, in the Firefox installed on this machine (WebDriver BiDi)
 ```
 
-The end-to-end run (`dev/e2e.mjs`, 37 checks) covers both shops, an unticked fact that
+The end-to-end run (`dev/e2e.mjs`, 45 checks) covers both shops, an unticked fact that
 must not arrive, declining, a link that survives a reload, an empty passport, no passport
 linked, wrong addresses (a shop, a misspelt network name), the phone layout, axe-core on every page and the share window, and the three servers' request
-logs. Screenshots land in `e2e-out/<browser>/`; a copy is in `docs/screenshots/`.
-All 37 pass in Chrome 158 and Firefox 161. For the default Chromium run, fetch its engine
+logs, plus the border flow: the officer's welcome, asking at the desk, "Not now", and one ink stamp per site. Screenshots land in `e2e-out/<browser>/`; a copy is in `docs/screenshots/`.
+All 45 pass in Chromium 158; the border-desk checks are new since the last Firefox run. For the default Chromium run, fetch its engine
 once with `npx playwright install chromium`.
 
 Checked in Chromium only so far. Firefox and Safari still need a manual pass (Safari needs
@@ -166,7 +178,7 @@ Checked in Chromium only so far. Firefox and Safari still need a manual pass (Sa
 | --- | --- |
 | `sites/passport/` | Passport page, `passport-store.js`, `agent_passport.hocon`, `bridge/share-window.js` |
 | `sites/tiffin/`, `sites/kurta/` | The two demo shops: page logic, site actions, network, markup |
-| `shared/` | Kit copied into each site as `kit/`: design tokens, assistant mount, passport bar, proof panel |
+| `shared/` | Kit copied into each site as `kit/`: design tokens, assistant mount, border desk (officer, arrival, consent at the desk), proof panel |
 | `vendor/agentify-website/` | The skill's runtime, scripts and templates, unchanged (see `VENDORED.md`) |
 | `dev/` | `build.mjs`, `demo.mjs`, `e2e.mjs`, `fake-llm.mjs`, site origins per target |
 | `test/` | Node unit tests |

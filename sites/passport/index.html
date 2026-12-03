@@ -94,17 +94,23 @@
           <ul class="shops" id="shops"></ul>
         </section>
 
-        <section id="stamps" class="card stamps" aria-labelledby="stamps-h">
-          <div class="stamps-head">
-            <h2 id="stamps-h">Stamps</h2>
-            <button type="button" class="btn ghost small" id="clear-log">Clear</button>
-          </div>
-          <p class="muted small">Every time a site asked, and exactly what it got. Kept on this device.</p>
-          <ol class="log" id="log"></ol>
-          <p class="log-empty muted small" id="log-empty">No stamps yet. When a shop asks, you'll see it here.</p>
-        </section>
+
       </div>
     </div>
+
+    <section id="stamps" class="wrap stamps" aria-labelledby="stamps-h">
+      <div class="stamps-head">
+        <div>
+          <h2 id="stamps-h">Your stamps</h2>
+          <p class="muted small">One stamp for every site whose border you crossed, with the date and exactly what you declared. Kept on this device.</p>
+        </div>
+        <button type="button" class="btn ghost small" id="clear-log">Clear stamps</button>
+      </div>
+      <div class="visa-book">
+        <ol class="visa-page log" id="log"></ol>
+        <p class="log-empty" id="log-empty">No stamps yet. Visit a shop, show your passport at its border, and your first stamp lands here.</p>
+      </div>
+    </section>
 
     <section id="privacy" class="wrap privacy" aria-labelledby="privacy-h">
       <h2 id="privacy-h">What sites can and can't see</h2>

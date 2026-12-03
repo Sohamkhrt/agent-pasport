@@ -1,11 +1,11 @@
-// Wires a demo shop page: assistant, passport bar, proof panel, cart dialog and the
+// Wires a demo shop page: assistant, border desk, proof panel, cart dialog and the
 // "tailored to you" chips. Each shop's site.js passes its page object and words.
 import { AssistantMount, toast } from "./assistant-mount.js";
 import { PassportBar } from "./passport-bar.js";
 import { ProofPanel } from "./proof-panel.js";
 import { DEMO } from "./demo-config.js";
 
-export async function startShop({ page, greeting, dialogs, reviewDetails, chips }) {
+export async function startShop({ page, shop, officer, greeting, dialogs, reviewDetails, chips }) {
   DemoRibbon.show();
   ProofPanel.mount("#proof");
   Cart.wire(page);
@@ -18,7 +18,7 @@ export async function startShop({ page, greeting, dialogs, reviewDetails, chips 
     }
   });
   const engine = await AssistantMount.start({ greeting, dialogs, reviewDetails });
-  PassportBar.mount(engine, { onReset: () => page.clearPreferences() });
+  PassportBar.mount(engine, { shop, officer, onReset: () => page.clearPreferences() });
   return engine;
 }
 

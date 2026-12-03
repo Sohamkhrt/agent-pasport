@@ -3,6 +3,7 @@
 import { PassportStore, FIELDS, LABELS, showValue } from "./passport-store.js";
 import { AssistantMount, toast } from "./kit/assistant-mount.js";
 import { PASSPORT_ICON } from "./kit/passport-bar.js";
+import { stampSvg, stampsFromLog } from "./stamp-art.js";
 import { DEMO } from "./kit/demo-config.js";
 
 const $ = (s) => document.querySelector(s);
@@ -221,24 +222,21 @@ function confirmInline(button, question) {
 
 class Stamps {
   static render() {
-    const log = PassportStore.read().log;
-    $("#log-empty").hidden = log.length > 0;
-    $("#clear-log").hidden = !log.length;
-    $("#log").replaceChildren(...log.slice(0, 30).map((entry, i) => {
+    const stamps = stampsFromLog(PassportStore.read().log);
+    $("#log-empty").hidden = stamps.length > 0;
+    $("#clear-log").hidden = !stamps.length;
+    $("#log").replaceChildren(...stamps.slice(0, 24).map((stamp) => {
       const li = document.createElement("li");
-      li.className = `stamp-entry ${entry.keys.length ? "shared" : "declined"}`;
-      li.style.setProperty("--tilt", `${((i * 37) % 7) - 3}deg`);
-      li.innerHTML = `<div class="stamp-mark" aria-hidden="true"></div><div class="stamp-body"><div class="stamp-top"><b class="stamp-site"></b><time></time></div><p class="stamp-what small"></p><ul class="chips"></ul></div>`;
-      li.querySelector(".stamp-mark").textContent = entry.keys.length ? "✓" : "✕";
-      li.querySelector(".stamp-site").textContent = entry.site;
-      const time = li.querySelector("time");
-      time.dateTime = entry.at;
-      time.textContent = Stamps.when(entry.at);
-      li.querySelector(".stamp-what").textContent = entry.keys.length
-        ? `Got ${entry.keys.length} fact${entry.keys.length === 1 ? "" : "s"}${entry.profile ? ` from ${entry.profile}` : ""}`
-        : "Declined: got nothing";
-      li.querySelector(".chips").append(...entry.keys.map((k) => Object.assign(document.createElement("li"), { className: "chip", textContent: LABELS[k] || k })));
-      li.title = entry.request ? `It asked: ${entry.request}` : "";
+      li.className = `stamp-entry ${stamp.declined ? "declined" : "shared"}`;
+      li.innerHTML = `<div class="stamp-art"></div><div class="stamp-caption"><b class="stamp-site"></b><span class="stamp-what"></span><ul class="chips"></ul></div>`;
+      li.querySelector(".stamp-art").innerHTML = stampSvg({ host: stamp.host, date: stamp.date, count: stamp.keys.length, declined: stamp.declined });
+      li.querySelector(".stamp-site").textContent = stamp.host;
+      const times = stamp.asks > 1 ? ` · asked ${stamp.asks} times` : "";
+      li.querySelector(".stamp-what").textContent = stamp.declined
+        ? `Nothing declared · ${Stamps.when(stamp.date)}${times}`
+        : `${stamp.keys.length} fact${stamp.keys.length === 1 ? "" : "s"} declared${stamp.profiles.length ? ` as ${stamp.profiles.join(", ")}` : ""} · ${Stamps.when(stamp.date)}${times}`;
+      li.querySelector(".chips").append(...stamp.keys.map((k) => Object.assign(document.createElement("li"), { className: "chip", textContent: LABELS[k] || k })));
+      li.title = stamp.requests[0] ? `It asked: ${stamp.requests[0]}` : "";
       return li;
     }));
   }

@@ -11,6 +11,11 @@
       "detail": ""
     },
     {
+      "name": "a border officer greets the visitor at the shop's entrance",
+      "ok": true,
+      "detail": "\n      \n  \n  \n  \n  \n  \n  \n  \n  \n  \n  \n  \n  \n  \n\n      Border of\n      Tiffin Corner\n      Namaste! I'm Officer Kiran. Passport, please? Show me your Agent Passport and the assistant can fit this shop around you, with your OK every time.\n      \n        Show my passport\n        Just browsing\n      \n  "
+    },
+    {
       "name": "shop links the passport in this browser only",
       "ok": true,
       "detail": ""
@@ -21,9 +26,24 @@
       "detail": "[]"
     },
     {
+      "name": "the officer lets the visitor through",
+      "ok": true,
+      "detail": ""
+    },
+    {
       "name": "consent card names the passport before any contact",
       "ok": true,
       "detail": "🔗 Contact visitor_passport on your behalf?passport.localhost:8081 · est. ~192 tokens“Dinner at a veg restaurant: diet, allergies, foods to avoid, meal budget, language?”AllowAlways allowDecline"
+    },
+    {
+      "name": "the officer asks at the desk, naming the passport's site and the request",
+      "ok": true,
+      "detail": "The assistant would like to ask your passport at passport.localhost:8081:“Dinner at a veg restaurant: diet, allergies, foods to avoid, meal budget, language?”"
+    },
+    {
+      "name": "the runtime's own consent buttons wait behind the desk",
+      "ok": true,
+      "detail": ""
     },
     {
       "name": "window pre-ticks only food facts and language",
@@ -71,6 +91,11 @@
       "detail": "127.0.0.1:9000 AI model router | passport.localhost:8081 Your passport's site | tiffin.localhost:8080 This shop's server"
     },
     {
+      "name": "the officer stamps and clears the visitor",
+      "ok": true,
+      "detail": ""
+    },
+    {
       "name": "Show everything undoes the tailoring",
       "ok": true,
       "detail": ""
@@ -83,7 +108,12 @@
     {
       "name": "passport stamps the disclosure",
       "ok": true,
-      "detail": "✓tiffin.localhost:8080just nowGot 4 facts from AshaDietAllergiesFoods you avoidMeal budget"
+      "detail": "\n  \n    \n    \n    TIFFIN\n    03 DEC 2026\n    4 DECLARED\n    AGENT PASSPORT\n  \ntiffin.localhost:80804 facts declared as Asha · just nowDietAllergiesFoods you avoidMeal budget"
+    },
+    {
+      "name": "one ink stamp per site, with its name and today's date",
+      "ok": true,
+      "detail": "TIFFIN stamp, 03 DEC 2026, 4 facts declared | \n  \n    \n    \n    TIFFIN\n    03 DEC 2026\n    4 DECLARED\n    AGENT PASSPORT\n  \n / 03 DEC 2026"
     },
     {
       "name": "passport's own assistant reports the disclosure",
@@ -116,6 +146,21 @@
       "detail": "\n      \n      \n        Indigo Block-Print Kurta₹1,290\n        Cotton · indigo\n        Size for Indigo Block-Print KurtaS"
     },
     {
+      "name": "the link survives a reload, in this browser",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "the officer greets once per visit, not on every reload",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "\"Not now\" at the desk opens no window and the shop carries on",
+      "ok": true,
+      "detail": "Your passport didn't share anything this time, and that's fine. Everything on the page is open to you, and I can answer any question about it."
+    },
+    {
       "name": "declining returns nothing and the shop carries on",
       "ok": true,
       "detail": "Your passport didn't share anything this time, and that's fine. Everything on the page is open to you, and I can answer any question about it."
@@ -144,6 +189,11 @@
       "name": "a shop's own address is refused as a passport",
       "ok": true,
       "detail": ""
+    },
+    {
+      "name": "a network name that does not exist is refused, not swapped",
+      "ok": true,
+      "detail": "Could not link that passport: there is no network called \"not_a_network\" at that address."
     },
     {
       "name": "phone: shop has no sideways scroll",

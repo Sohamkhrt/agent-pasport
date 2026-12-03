@@ -25,36 +25,80 @@
 .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 8px 0 14px; }
 .section-head h2 { margin: 0; }
 
-/* Passport bar */
+/* Border desk: the officer at the shop's entrance */
 .passport-bar {
-  display: grid; grid-template-columns: 44px 1fr; gap: 14px;
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow);
-  padding: 16px; position: relative;
+  padding: 16px 16px 14px 20px; position: relative; overflow: hidden;
 }
 .passport-bar::before {
-  content: ""; position: absolute; inset: 0 auto 0 0; width: 5px; border-radius: var(--radius) 0 0 var(--radius);
-  background: repeating-linear-gradient(180deg, #3b2d8f 0 10px, #6a5acd 10px 20px);
+  content: ""; position: absolute; inset: 0 auto 0 0; width: 6px;
+  background: repeating-linear-gradient(180deg, var(--brand) 0 12px, #f6c94c 12px 24px);
 }
-.pb-icon { color: #3b2d8f; width: 44px; height: 44px; }
-.pb-icon svg { width: 44px; height: 44px; }
-.pb-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.pb-head h2 { font-family: var(--font); font-size: 1.02rem; margin: 0; }
-.pb-text { font-size: .9rem; color: var(--ink-soft); margin: .35rem 0 .6rem; }
-.pb-form { display: flex; gap: 8px; }
-.pb-form input { flex: 1; min-width: 0; font-size: .85rem; font-family: var(--mono); }
-.pb-form .btn { background: #3b2d8f; color: #fff; white-space: nowrap; }
-.pb-status { font-size: .86rem; margin: .45rem 0 0; min-height: 0; }
+.desk-top { display: flex; align-items: center; gap: 12px; }
+.officer { flex: none; width: 64px; height: 64px; border-radius: 50%; box-shadow: 0 0 0 3px var(--surface), 0 0 0 4px var(--line); transform-origin: 50% 100%; }
+.officer svg { width: 100%; height: 100%; display: block; }
+.desk-id { min-width: 0; flex: 1; display: grid; gap: 2px; justify-items: start; }
+.desk-id h2 { font-family: var(--font); font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color: var(--ink-soft); margin: 0; }
+.desk-officer { margin: 0; font-weight: 700; font-size: 1rem; }
+.pb-badge { margin-top: 2px; }
+.speech {
+  position: relative; margin: 12px 0 10px; padding: 10px 12px; border-radius: 14px;
+  background: color-mix(in srgb, var(--brand) 7%, var(--surface)); border: 1px solid color-mix(in srgb, var(--brand) 22%, var(--line));
+}
+.speech::before {
+  content: ""; position: absolute; top: -8px; left: 26px; width: 14px; height: 14px; transform: rotate(45deg);
+  background: inherit; border-left: inherit; border-top: inherit;
+}
+.pb-text { font-size: .92rem; color: var(--ink); margin: 0; }
+.pb-status { font-size: .85rem; margin: .35rem 0 0; color: var(--ink-soft); }
 .pb-status:empty { display: none; }
 .passport-bar[data-state="error"] .pb-status { color: var(--bad); }
 .passport-bar[data-state="linked"] .pb-status { color: var(--ok); }
-.pb-tailored { margin-top: .7rem; padding-top: .7rem; border-top: 1px dashed var(--line); }
-.pb-tailored-title { font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-soft); font-weight: 700; margin-bottom: .4rem; }
-.pb-tailored .btn { margin-top: .5rem; margin-left: -8px; }
+.desk-actions { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 10px; }
+.desk-actions .btn:not(.secondary) { background: #3b2d8f; color: #fff; }
+.pb-form { display: flex; gap: 8px; }
+.pb-form input { flex: 1; min-width: 0; font-size: .85rem; font-family: var(--mono); }
+.pb-form .btn { background: #3b2d8f; color: #fff; white-space: nowrap; }
+.pb-tailored { margin-top: .2rem; padding-top: .7rem; border-top: 1px dashed var(--line); display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.pb-tailored-title { flex: 1 1 100%; font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-soft); font-weight: 700; margin: 0; }
+.pb-tailored .chips { flex: 1 1 100%; }
+.pb-tailored .btn { margin: 0 0 0 -8px; }
 .pb-links { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: .5rem; font-size: .85rem; }
-.pb-links:has(> :not([hidden])) { min-height: 1px; }
+.passport-bar[data-state="linked"] .pb-links { justify-content: flex-end; }
 .pb-glow { border-color: #6a5acd; box-shadow: 0 0 0 4px color-mix(in srgb, #6a5acd 22%, transparent), var(--shadow); }
+.desk-asking { border-color: #3b2d8f; box-shadow: 0 0 0 4px color-mix(in srgb, #3b2d8f 20%, transparent), var(--shadow); }
+.desk-asking .officer { animation: officer-wave .7s ease 2; }
 .pb-nudge { animation: pb-nudge .9s ease 2; }
+.pb-cleared .officer, .pb-stamped .officer { animation: officer-wave .7s ease 1; }
+.pb-stamped .speech { animation: desk-stamp .55s cubic-bezier(.2, 1.6, .4, 1) 1; }
 @keyframes pb-nudge { 0%, 100% { transform: none; } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+@keyframes officer-wave { 0%, 100% { transform: none; } 30% { transform: rotate(-7deg); } 65% { transform: rotate(6deg); } }
+@keyframes desk-stamp { 0% { transform: scale(1.06); } 100% { transform: none; } }
+/* The officer asks the runtime's question at the desk; its card in the chat stays as a record. */
+body.border-desk-on #agent-app .ns-consent.at-desk .ns-consent-actions { display: none; }
+body.border-desk-on #agent-app .ns-consent.at-desk:has(.ns-consent-actions)::after {
+  content: "Answer at the border desk"; display: block; font-size: .8rem; color: var(--ink-soft); margin-top: .35rem;
+}
+
+/* The welcome at the entrance */
+dialog.arrival {
+  border: 0; border-radius: 22px; padding: 28px 24px 22px; width: min(420px, calc(100% - 32px)); text-align: center;
+  box-shadow: 0 30px 80px rgba(20, 16, 40, .35); background: var(--surface); color: var(--ink);
+}
+dialog.arrival::backdrop { background: color-mix(in srgb, var(--brand) 55%, rgba(20, 16, 40, .7)); }
+dialog.arrival[open] { animation: arrival-in .35s ease-out; }
+.arrival-officer { width: 120px; height: 120px; margin: 0 auto 10px; border-radius: 50%; box-shadow: 0 0 0 5px var(--surface), 0 0 0 7px var(--brand); animation: officer-wave .8s ease .3s 1; }
+.arrival-officer svg { width: 100%; height: 100%; display: block; }
+dialog.arrival .eyebrow { margin: 0; text-transform: uppercase; letter-spacing: .14em; font-size: .75rem; color: var(--ink-soft); font-weight: 700; }
+dialog.arrival h2 { margin: .1rem 0 .6rem; font-family: var(--font-display); font-size: 1.6rem; }
+.arrival-line { margin: 0 0 16px; }
+.arrival-actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+.arrival-actions .btn:not(.secondary) { background: #3b2d8f; color: #fff; }
+.arrival-note { margin: 14px 0 0; }
+@keyframes arrival-in { from { opacity: 0; transform: translateY(12px) scale(.97); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .officer, .arrival-officer, .speech, dialog.arrival[open], .pb-nudge { animation: none !important; }
+}
 
 /* Proof panel */
 .proof { margin-top: 32px; }
@@ -128,15 +172,8 @@ body > dialog button.btn { margin-right: 0; }
 .assistant-top h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .assistant-top .suggestions { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
 .assistant-top .suggestions button { white-space: nowrap; }
-.passport-bar[data-state="linked"] .pb-links { margin-top: 0; justify-content: flex-end; }
-.passport-bar[data-state="linked"]:has(.pb-tailored:not([hidden])) .pb-text { display: none; }
-.passport-bar[data-state="linked"] .pb-tailored { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.passport-bar[data-state="linked"] .pb-tailored .chips { flex: 1 1 100%; }
-.passport-bar[data-state="linked"] .pb-tailored .btn { margin: 0 0 0 -8px; }
-.passport-bar[data-state="linked"] .pb-tailored-title { flex: 1 1 100%; margin: 0; }
 @media (max-width: 520px) {
-  .passport-bar { grid-template-columns: 1fr; }
-  .pb-icon { display: none; }
+  .officer { width: 52px; height: 52px; }
+  .arrival-officer { width: 96px; height: 96px; }
 }
-.passport-bar[data-state="linked"]:has(.pb-tailored:not([hidden])) .pb-links { margin-top: -38px; pointer-events: none; }
-.passport-bar[data-state="linked"] .pb-links > * { pointer-events: auto; }
+.desk-asking .pb-status, .passport-bar.desk-asking[data-state="linked"] .pb-status { color: var(--ink); font-weight: 600; }

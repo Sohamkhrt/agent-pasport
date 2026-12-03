@@ -15,7 +15,9 @@ export function chips(prefs) {
 if (typeof window !== "undefined") {
   await startShop({
     page: App.page,
-    greeting: "Welcome to Kurta Ghar! Link your Agent Passport above and I'll ask it for your size, colours and budget: you approve every answer.",
+    shop: "Kurta Ghar",
+    officer: "Officer Noor",
+    greeting: "Welcome to Kurta Ghar! Show your Agent Passport at the border desk and I'll ask it for your size, colours and budget: you approve every answer.",
     dialogs: {
       place_order: {
         title: "Place this order?",

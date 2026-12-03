@@ -18,7 +18,9 @@ export function chips(prefs) {
 if (typeof window !== "undefined") {
   await startShop({
     page: App.page,
-    greeting: "Namaste! I can suggest dishes that fit you. Link your Agent Passport above and I'll ask it what you need: you approve every answer.",
+    shop: "Tiffin Corner",
+    officer: "Officer Kiran",
+    greeting: "Namaste! I can suggest dishes that fit you. Show your Agent Passport at the border desk and I'll ask it what you need: you approve every answer.",
     dialogs: {
       place_order: {
         title: "Place this order?",

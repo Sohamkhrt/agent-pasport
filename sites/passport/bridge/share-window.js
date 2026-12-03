@@ -6,6 +6,7 @@
 // sees: a hidden frame inside the shop gets partitioned storage and would see no facts.
 import { PassportStore, FIELDS, LABELS, showValue } from "../passport-store.js";
 import { PASSPORT_ICON } from "../kit/passport-bar.js";
+import { stampSvg, siteName } from "../stamp-art.js";
 
 export class ShareWindow {
   static definition() {
@@ -88,7 +89,7 @@ export class ShareWindow {
       finished = true;
       document.removeEventListener("keydown", onKey);
       state.resolve(value);
-      ShareWindow.done(card, note, value.ok);
+      ShareWindow.done(card, note, value.ok, { caller: state.caller, count: Object.keys(value.shared || {}).length });
     };
     const onKey = (event) => {
       if (event.key === "Escape") decline();
@@ -97,7 +98,7 @@ export class ShareWindow {
 
     const decline = () => {
       PassportStore.logDisclosure({ site: state.caller, request: state.request, keys: [], profile: ShareWindow.profile?.name || "" });
-      finish({ ok: false, reason: "The visitor chose not to share anything for this request." }, { title: "Nothing shared", text: `${state.caller} learned nothing from your passport.` });
+      finish({ ok: false, reason: "The visitor chose not to share anything for this request." }, { title: `Stamped: ${siteName(state.caller)}, nothing declared`, text: `${state.caller} learned nothing from your passport.` });
     };
 
     if (!withFacts.length) {
@@ -123,16 +124,16 @@ export class ShareWindow {
       const other = FIELDS.map((f) => f.key).filter((k) => k in facts && !asked.includes(k));
       card.innerHTML = `
         <p class="eyebrow">Request from <b class="host"></b></p>
-        <h1 id="share-title"><span class="host"></span> is asking what you need</h1>
+        <h1 id="share-title">Border check: <span class="host"></span> asks what you need</h1>
         <blockquote class="request"></blockquote>
         <form id="share-form" aria-labelledby="share-title">
           <div class="profile-pick" hidden><label for="profile-select">Answer as</label><select id="profile-select"></select></div>
           <fieldset class="facts asked"><legend></legend><ul></ul></fieldset>
           <details class="facts other"${asked.length ? "" : " open"}><summary></summary><ul></ul></details>
-          <p class="share-note">Only what you tick goes to <b class="host"></b>, for this request only.</p>
+          <p class="share-note">Only what you tick goes to <b class="host"></b>, for this request only. Either way, your passport gets its stamp.</p>
           <div class="share-actions">
             <button type="submit" class="btn" id="share-btn"></button>
-            <button type="button" class="btn secondary" id="decline-btn">Share nothing</button>
+            <button type="button" class="btn secondary" id="decline-btn">Declare nothing</button>
           </div>
         </form>`;
       card.querySelectorAll(".host").forEach((el) => { el.textContent = state.caller; });
@@ -165,7 +166,7 @@ export class ShareWindow {
       const shareBtn = card.querySelector("#share-btn");
       const count = () => {
         const n = [...form.querySelectorAll("input[type=checkbox]")].filter((b) => b.checked).length;
-        shareBtn.textContent = n ? `Share ${n} fact${n === 1 ? "" : "s"}` : "Tick a fact to share";
+        shareBtn.textContent = n ? `Declare ${n} fact${n === 1 ? "" : "s"} and stamp` : "Tick a fact to declare";
         shareBtn.disabled = !n;
       };
       form.addEventListener("change", count);
@@ -181,7 +182,7 @@ export class ShareWindow {
         PassportStore.logDisclosure({ site: state.caller, request: state.request, keys, profile: profile.name });
         finish(
           { ok: true, shared, note: "These are the only facts the visitor approved, for this request only." },
-          { title: `Shared ${keys.length} fact${keys.length === 1 ? "" : "s"}`, text: `${state.caller} got: ${keys.map((k) => LABELS[k]).join(", ")}. Nothing else.` },
+          { title: `Stamped: ${siteName(state.caller)}, ${keys.length} fact${keys.length === 1 ? "" : "s"} declared`, text: `${state.caller} got: ${keys.map((k) => LABELS[k]).join(", ")}. Nothing else.` },
         );
       });
       card.querySelector("#decline-btn").addEventListener("click", decline);
@@ -190,13 +191,13 @@ export class ShareWindow {
     render(data.activeId);
   }
 
-  static done(card, note, ok) {
+  static done(card, note, ok, state = {}) {
     card.innerHTML = `
-      <div class="stamp ${ok ? "ok" : "none"}" aria-hidden="true"><span></span></div>
+      <div class="stamp" aria-hidden="true"></div>
       <h1 class="done-title"></h1>
       <p class="lede done-text"></p>
-      <p class="muted small">This window closes in a moment. Your answer is back with the shop's assistant.</p>`;
-    card.querySelector(".stamp span").textContent = ok ? "SHARED" : "DECLINED";
+      <p class="muted small">This window closes in a moment. Your answer is back with the shop's assistant, and the stamp is in your passport.</p>`;
+    card.querySelector(".stamp").innerHTML = stampSvg({ host: state.caller || "site", date: new Date(), count: state.count || 0, declined: !ok });
     card.querySelector(".done-title").textContent = note.title;
     card.querySelector(".done-text").textContent = note.text;
     document.title = `Agent Passport · ${note.title}`;

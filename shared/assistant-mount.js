@@ -110,6 +110,8 @@ export class AssistantMount {
     if (!title) return;
     card.setAttribute("role", "group");
     card.setAttribute("aria-label", title.textContent);
+    // On a shop the border desk asks the question and takes focus instead.
+    if (document.body.classList.contains("border-desk-on")) return;
     const active = document.activeElement;
     if (active && active !== document.body && !active.closest("#agent-app")) return;
     title.tabIndex = -1;

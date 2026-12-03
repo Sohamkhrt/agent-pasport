@@ -88,18 +88,27 @@
 .shop-emoji { font-size: 1.6rem; }
 .arrow { color: var(--brand); font-weight: 800; }
 
-.stamps-head { display: flex; justify-content: space-between; align-items: center; }
-.stamps-head h2 { margin: 0; }
-.log { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 10px; max-height: 420px; overflow: auto; }
-.stamp-entry { display: grid; grid-template-columns: 44px 1fr; gap: 10px; padding: 10px; border-radius: var(--radius-sm); background: #fcfbf7; border: 1px solid #eee6d3; }
-.stamp-mark { width: 42px; height: 42px; border-radius: 50%; border: 2.5px double var(--ok); color: var(--ok); display: grid; place-items: center; font-weight: 900; transform: rotate(var(--tilt)); }
-.stamp-entry.declined .stamp-mark { border-color: var(--bad); color: var(--bad); }
-.stamp-top { display: flex; justify-content: space-between; gap: 8px; }
-.stamp-site { font-family: var(--mono); font-size: .85rem; }
-.stamp-top time { font-size: .78rem; color: var(--ink-soft); white-space: nowrap; }
-.stamp-what { margin: .15rem 0 .35rem; color: var(--ink-soft); }
-.stamp-entry .chip { font-size: .72rem; padding: .1rem .5rem; }
-.log-empty { margin-top: 12px; }
+.stamps { margin-top: 40px; }
+.stamps-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.stamps-head h2 { margin: 0 0 .2rem; }
+.visa-book {
+  position: relative; border-radius: 10px 10px 14px 14px; padding: 26px 28px 30px;
+  background:
+    repeating-linear-gradient(0deg, rgba(59, 45, 143, .035) 0 2px, transparent 2px 9px),
+    radial-gradient(circle at 50% 40%, rgba(217, 180, 90, .16), transparent 60%),
+    #fbf7ec;
+  border: 1px solid #e6dcc3; box-shadow: inset 0 0 0 6px #fbf7ec, inset 0 0 0 7px #e9dfc6, var(--shadow);
+}
+.visa-book::before { content: "VISAS · STAMPS"; position: absolute; top: 10px; right: 18px; font: 700 .65rem/1 var(--font); letter-spacing: .2em; color: #b5a77f; }
+.visa-page { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 18px 22px; }
+.stamp-entry { display: grid; gap: 6px; align-content: start; }
+.stamp-art .ink-stamp { width: 100%; max-width: 200px; height: auto; margin: 0 auto; mix-blend-mode: multiply; }
+.stamp-caption { display: grid; gap: 2px; text-align: center; justify-items: center; }
+.stamp-site { font-family: var(--mono); font-size: .8rem; }
+.stamp-what { font-size: .78rem; color: var(--ink-soft); }
+.stamp-entry .chips { justify-content: center; margin-top: 4px; }
+.stamp-entry .chip { font-size: .7rem; padding: .08rem .45rem; }
+.log-empty { margin: 0; text-align: center; color: #8a7d5a; padding: 24px 0; font-style: italic; }
 
 .privacy { margin-top: 40px; }
 .privacy-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 12px; }
@@ -171,9 +180,8 @@
 .share-wait { display: flex; align-items: center; gap: 10px; margin: 0; color: var(--ink-soft); }
 .spinner { width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid var(--brand-soft); border-top-color: var(--brand); animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
-.stamp { width: 120px; height: 120px; border-radius: 50%; margin: 4px auto 16px; display: grid; place-items: center; border: 5px double var(--ok); color: var(--ok); transform: rotate(-12deg); animation: stamp .35s cubic-bezier(.2, 1.6, .4, 1); }
-.stamp span { font-weight: 900; letter-spacing: .12em; font-size: .95rem; }
-.stamp.none { border-color: var(--bad); color: var(--bad); }
-@keyframes stamp { from { transform: scale(1.8) rotate(-12deg); opacity: 0; } to { transform: scale(1) rotate(-12deg); opacity: 1; } }
+.stamp { width: 220px; margin: 0 auto 10px; animation: stamp .4s cubic-bezier(.2, 1.6, .4, 1); }
+.stamp .ink-stamp { width: 100%; height: auto; }
+@keyframes stamp { from { transform: scale(1.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 .done-title { text-align: center; }
 .share-card .done-text, .share-card .done-title + p + p { text-align: center; }

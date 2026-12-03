@@ -76,12 +76,22 @@ async function openShop(context, url, { link = true, invite = false } = {}) {
   const page = await context.newPage();
   await page.goto(invite ? `${url}#passport=${encodeURIComponent(NETWORK)}` : url);
   await page.waitForFunction(() => /ready|key/i.test(document.querySelector("#assistant-status")?.textContent || ""), null, { timeout: 30000 });
+  // The border officer greets each new tab. An invited visitor shows the passport there.
+  const viaArrival = link && invite;
+  await passArrival(page, viaArrival ? "show" : "browse");
   if (link) {
     if (!invite) await page.fill("#passport-url", NETWORK);
-    await page.click("#passport-connect-btn");
+    if (!viaArrival) await page.click("#passport-connect-btn");
     await page.waitForFunction(() => /connected|Could not/i.test(document.querySelector("#passport-status")?.textContent || ""), null, { timeout: 15000 });
   }
   return page;
+}
+
+/** Answer the officer's welcome at the shop's entrance. */
+async function passArrival(page, choice) {
+  const dialog = await page.waitForSelector("dialog.arrival[open]", { timeout: 5000 }).catch(() => null);
+  if (dialog) await page.click(`dialog.arrival [data-arrival=${choice}]`);
+  return !!dialog;
 }
 
 async function ask(page, text) {
@@ -102,12 +112,12 @@ async function answerAfter(page, before, pattern, timeout = 40000) {
   }, [before, pattern.source]);
 }
 
-/** Allow the consent card, open the passport window, and return that window. */
+/** Say yes at the border desk, open the passport window, and return that window. */
 async function openWindow(context, shop) {
-  await shop.waitForSelector(".ns-consent [data-d=allow]", { timeout: 30000 });
-  await shop.click(".ns-consent [data-d=allow]");
-  await shop.waitForSelector(".ns-action-window [data-d=open]", { timeout: 30000 });
-  const [win] = await Promise.all([context.waitForEvent("page", { timeout: 15000 }), shop.click(".ns-action-window [data-d=open]")]);
+  await shop.waitForSelector("#desk-actions [data-desk=allow]", { timeout: 30000 });
+  await shop.click("#desk-actions [data-desk=allow]");
+  await shop.waitForSelector("#desk-actions [data-desk=open]", { timeout: 30000 });
+  const [win] = await Promise.all([context.waitForEvent("page", { timeout: 15000 }), shop.click("#desk-actions [data-desk=open]")]);
   await win.waitForSelector("#share-btn, #decline-btn", { timeout: 20000 });
   return win;
 }
@@ -143,17 +153,26 @@ try {
     const [shop] = await Promise.all([context.waitForEvent("page"), pp.click("#try-tiffin")]);
     await shop.waitForFunction(() => /ready/i.test(document.querySelector("#assistant-status")?.textContent || ""), null, { timeout: 30000 });
     check("passport link prefills the shop's passport address", (await shop.inputValue("#passport-url")) === NETWORK);
-    await shop.click("#passport-connect-btn");
+    await shop.waitForSelector("dialog.arrival[open]", { timeout: 5000 });
+    const welcome = await shop.textContent("dialog.arrival");
+    check("a border officer greets the visitor at the shop's entrance", /Tiffin Corner/.test(welcome) && /Officer Kiran/.test(welcome) && /Passport, please/.test(welcome), welcome);
+    await shot(shop, "02-tiffin-arrival");
+    await shop.click("dialog.arrival [data-arrival=show]");
     await shop.waitForFunction(() => /connected/i.test(document.querySelector("#passport-status")?.textContent || ""), null, { timeout: 15000 });
     check("shop links the passport in this browser only", (await shop.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("nsdeploy-link")).length)) === 1);
     axeReport.tiffin = await axe(shop, "Tiffin Corner");
-    await shot(shop, "02-tiffin-linked");
+    check("the officer lets the visitor through", /you may enter/.test(await shop.textContent("#officer-says")) && /Passport checked/.test(await shop.textContent("#pb-badge")));
+    await shot(shop, "03-tiffin-linked");
 
     const before = await ask(shop, "What should I order tonight?");
     await shop.waitForSelector(".ns-consent", { timeout: 30000 });
     const card = await shop.textContent(".ns-consent");
     check("consent card names the passport before any contact", /visitor_passport|passport\.localhost/.test(card), card);
-    await shot(shop, "03-tiffin-consent");
+    await shop.waitForSelector("#desk-actions [data-desk=allow]", { timeout: 10000 });
+    const desk = await shop.textContent("#officer-says");
+    check("the officer asks at the desk, naming the passport's site and the request", /passport\.localhost:8081/.test(desk) && /diet/i.test(desk), desk);
+    check("the runtime's own consent buttons wait behind the desk", !(await shop.isVisible(".ns-consent .ns-consent-actions")));
+    await shot(shop, "04-tiffin-desk-asks");
     const win = await openWindow(context, shop);
     const asked = await win.$$eval(".asked input", (els) => els.map((e) => e.name));
     check("window pre-ticks only food facts and language", ["diet", "allergies", "avoid", "meal_budget", "language"].every((k) => asked.includes(k)) && !asked.includes("clothing_size"), asked.join(","));
@@ -161,11 +180,14 @@ try {
     check("facts not asked for start unticked", other.includes("clothing_size") && other.includes("clothes_budget"), other.join(","));
     axeReport.shareWindow = await axe(win, "share window");
     await win.click(".asked label:has(input[name=language])");
-    check("share button counts the ticked facts", /Share 4 facts/.test(await win.textContent("#share-btn")));
-    await shot(win, "04-share-window");
+    check("share button counts the ticked facts", /Declare 4 facts/.test(await win.textContent("#share-btn")));
+    await shot(win, "05-share-window");
     await finishIn(win, "#share-btn");
-    // The shop closes the window once it has the answer, so this shot is best effort.
-    await win.waitForSelector(".stamp", { timeout: 3000 }).then(() => shot(win, "05-share-stamped")).catch(() => {});
+    // The shop closes the window once it has the answer, so this check is best effort.
+    await win.waitForSelector(".stamp .ink-stamp", { timeout: 3000 }).then(async (el) => {
+      check("the passport window ends with the shop's own stamp", /TIFFIN stamp/.test(await el.getAttribute("aria-label")));
+      await shot(win, "06-share-stamped");
+    }).catch(() => {});
 
     const answer = await answerAfter(shop, before, /From your passport/);
     check("shop agent got the approved facts", /jain/.test(answer) && /peanut/.test(answer), answer);
@@ -176,7 +198,8 @@ try {
     check("passport bar shows what was shared", chips.includes("Jain") && chips.includes("No peanut"), chips.join(" | "));
     const proof = await shop.$$eval(".proof-row", (els) => els.map((e) => e.dataset.host + " " + e.querySelector(".chip").textContent));
     check("proof panel lists the passport's site and the AI router", proof.some((r) => /passport\.localhost.*passport's site/.test(r)) && proof.some((r) => /AI model router/.test(r)), proof.join(" | "));
-    await shot(shop, "06-tiffin-tailored");
+    check("the officer stamps and clears the visitor", /Stamped and cleared/.test(await shop.textContent("#officer-says")));
+    await shot(shop, "07-tiffin-tailored");
 
     await shop.click("#pb-reset");
     await shop.waitForFunction(() => !document.querySelector(".dish.greyed"));
@@ -190,10 +213,13 @@ try {
     await pp.waitForSelector(".stamp-entry");
     const stamp = await pp.textContent(".stamp-entry");
     check("passport stamps the disclosure", /tiffin\.localhost:8080/.test(stamp) && /4 facts/.test(stamp), stamp);
+    const today = new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }).toUpperCase();
+    const inks = await pp.$$eval(".stamp-entry .ink-stamp", (els) => els.map((e) => e.getAttribute("aria-label") + " | " + e.textContent));
+    check("one ink stamp per site, with its name and today's date", inks.length === 1 && /TIFFIN stamp/.test(inks[0]), inks.join(" || ") + " / " + today);
     const before2 = await ask(pp, "What have I shared, and with which sites?");
     const own = await answerAfter(pp, before2, /shared, newest first/);
     check("passport's own assistant reports the disclosure", /tiffin\.localhost/.test(own), own);
-    await shot(pp, "07-passport-stamped");
+    await shot(pp, "08-passport-stamped");
     await context.close();
   }
 
@@ -215,7 +241,7 @@ try {
     check("kurtas out of stock in L or over budget are greyed", greyed.some((t) => /No L in stock/.test(t)) && greyed.some((t) => /Over ₹1600/.test(t)), greyed.join(" | "));
     const first = await shop.$eval(".kurta", (e) => e.textContent);
     check("a favourite colour in size L ranks first", /Your colour/.test(first), first.slice(0, 120));
-    await shot(shop, "08-kurta-tailored");
+    await shot(shop, "09-kurta-tailored");
     await context.close();
   }
 
@@ -227,7 +253,15 @@ try {
     const shop = await openShop(context, TIFFIN);
     await shop.reload();
     await shop.waitForFunction(() => /ready/i.test(document.querySelector("#assistant-status")?.textContent || ""), null, { timeout: 30000 });
-    check("the link survives a reload, in this browser", /Linked/.test(await shop.textContent("#pb-badge")));
+    check("the link survives a reload, in this browser", /Passport checked/.test(await shop.textContent("#pb-badge")));
+    check("the officer greets once per visit, not on every reload", !(await shop.$("dialog.arrival[open]")));
+    // "Not now" at the desk: the passport is never contacted and no window opens.
+    const pagesBefore = context.pages().length;
+    const n0 = await ask(shop, "What should I order tonight?");
+    await shop.waitForSelector("#desk-actions [data-desk=decline]", { timeout: 30000 });
+    await shop.click("#desk-actions [data-desk=decline]");
+    const refused = await answerAfter(shop, n0, /didn't share|isn't linked|couldn|declin|without/);
+    check("\"Not now\" at the desk opens no window and the shop carries on", context.pages().length === pagesBefore && !(await shop.$(".dish.greyed")) && !(await shop.isVisible("#desk-actions")), refused);
     const before = await ask(shop, "What should I order tonight?");
     const win = await openWindow(context, shop);
     await finishIn(win, "#decline-btn");
@@ -243,12 +277,12 @@ try {
     const pp = await context.newPage();
     await pp.goto(PASSPORT);
     await pp.waitForSelector("#empty:not([hidden])");
-    await shot(pp, "09-passport-empty");
+    await shot(pp, "10-passport-empty");
     const shop = await openShop(context, TIFFIN);
     const before = await ask(shop, "What should I order tonight?");
     const win = await openWindow(context, shop);
     check("empty passport window explains and offers to fill it in", /passport is empty/i.test(await win.textContent("h1")));
-    await shot(win, "10-share-window-empty");
+    await shot(win, "11-share-window-empty");
     await finishIn(win, "#decline-btn");
     check("shop carries on after an empty passport", !!(await answerAfter(shop, before, /didn't share/)));
     await context.close();
@@ -271,7 +305,7 @@ try {
     await shop.click("#passport-connect-btn");
     await shop.waitForFunction(() => /Could not/.test(document.querySelector("#passport-status").textContent) && !/Checking/.test(document.querySelector("#passport-connect-btn").textContent), null, { timeout: 15000 });
     check("a network name that does not exist is refused, not swapped", /no network called "not_a_network"/.test(await shop.textContent("#passport-status")), await shop.textContent("#passport-status"));
-    await shot(shop, "11-tiffin-link-error");
+    await shot(shop, "12-tiffin-link-error");
     await context.close();
   }
 
@@ -282,12 +316,12 @@ try {
     const context = await browser.newContext(ENGINE === "firefox" ? phone : { ...phone, isMobile });
     watch(context, "mobile");
     const pp = await fillPassport(context);
-    await shot(pp, "12-mobile-passport");
+    await shot(pp, "13-mobile-passport");
     const shop = await openShop(context, TIFFIN);
     const overflow = await shop.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
     check("phone: shop has no sideways scroll", !overflow);
     check("phone: passport page has no sideways scroll", !(await pp.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)));
-    await shot(shop, "13-mobile-tiffin");
+    await shot(shop, "14-mobile-tiffin");
     await context.close();
   }
 
