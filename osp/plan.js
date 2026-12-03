@@ -249,3 +249,55 @@ export function planSchema(contractInput) {
     context: { type: "array", maxItems: 6, items: { type: "string", maxLength: 60 } },
   });
 }
+
+/**
+ * What a site's own agent may change in a visitor's plan, to fit what the visitor said on
+ * this visit ("I'm on a small screen", "too busy"). Only the site's own layout variants,
+ * and only more hiding or folding of regions: the site agent can never undo something the
+ * visitor's plan asked for, and never touches colours or type. checkPlan() still rules.
+ */
+export function adjustSchema(contractInput) {
+  const contract = normalizeContract(contractInput);
+  const objectOf = (props) => ({ type: "object", additionalProperties: false, properties: props });
+  const variants = Object.fromEntries(Object.entries(contract.variants).map(([k, v]) => [k, {
+    type: "string", enum: Object.keys(v.options || {}),
+    description: `${v.label || k}: ${Object.entries(v.options || {}).map(([o, tags]) => `${o} suits ${(tags || []).join(", ") || "anything"}`).join("; ")}.`,
+  }]));
+  const regions = Object.fromEntries(Object.entries(contract.regions).filter(([, v]) => (v.allow || []).length).map(([k, v]) => [k, {
+    type: "string", enum: v.allow, description: `${v.label || k} (${v.role || "region"}).`,
+  }]));
+  return objectOf({
+    variants: objectOf(variants),
+    regions: objectOf(regions),
+    why: { type: "string", maxLength: 200, description: "One short sentence, in the visitor's terms, on why this fits what they said." },
+  });
+}
+
+/**
+ * Apply a site agent's adjustment to a plan, within adjustSchema's limits.
+ * :return: {plan, changes: [text], why}
+ */
+export function adjustPlan(planInput, adjust, contractInput) {
+  const contract = normalizeContract(contractInput);
+  const plan = JSON.parse(JSON.stringify(planInput && typeof planInput === "object" ? planInput : {}));
+  const changes = [];
+  if (!adjust || typeof adjust !== "object") return { plan, changes, why: "" };
+  plan.variants = plan.variants && typeof plan.variants === "object" ? plan.variants : {};
+  plan.regions = plan.regions && typeof plan.regions === "object" ? plan.regions : {};
+  for (const [name, option] of Object.entries(adjust.variants || {})) {
+    const spec = contract.variants[name];
+    if (!spec || !Object.hasOwn(spec.options || {}, option) || plan.variants[name] === option) continue;
+    plan.variants[name] = option;
+    changes.push(`${option} ${lower(spec.label || name)}`);
+  }
+  for (const [name, op] of Object.entries(adjust.regions || {})) {
+    const spec = contract.regions[name];
+    if (!spec || !(spec.allow || []).includes(op)) continue;
+    const had = plan.regions[name];
+    // Only ever calmer: never turn a "hide" the visitor asked for into a "collapse".
+    if (had === "hide" || had === op) continue;
+    plan.regions[name] = op;
+    changes.push(`${op === "hide" ? "hid" : "folded"} the ${lower(spec.label || name)}`);
+  }
+  return { plan, changes, why: typeof adjust.why === "string" ? adjust.why.slice(0, 200) : "" };
+}

@@ -304,3 +304,73 @@ export function describe(profile) {
 }
 
 export { contrast };
+
+/**
+ * What an AI model may choose when it reads fuzzy words ("like a rainy Sunday in
+ * Mumbai"). Every field is a closed word list or a bounded number: the model never
+ * writes colours or CSS. Hues become a palette through palette(), which checks contrast,
+ * so no choice can make text unreadable or break a site's layout.
+ * :param options: forVisit true leaves out base and name (a lend-time tweak keeps the style).
+ */
+export function choiceSchema({ forVisit = false } = {}) {
+  const word = (list, description) => ({ type: "string", enum: list, description });
+  const angle = (description) => ({ type: "integer", minimum: 0, maximum: 359, description });
+  const properties = {
+    mode: word(["light", "dark"], "Light or dark ground."),
+    hue: angle("Hue of the ground and surfaces, 0-359 (0 red, 30 orange, 50 yellow, 120 green, 190 teal, 220 blue, 270 purple, 320 pink)."),
+    tint: { type: "integer", minimum: 0, maximum: 100, description: "How much colour the ground carries: 0 grey, 100 vivid." },
+    accentHue: angle("Hue of the main accent (buttons, links)."),
+    accent2Hue: angle("Hue of the second accent."),
+    accentSat: { type: "integer", minimum: 20, maximum: 100, description: "Accent saturation: 20 muted, 100 neon." },
+    display: word(VOCAB.font, "Heading font: grotesk, serif, pixel, terminal, rounded, mono, hyperlegible, lexend, system."),
+    body: word(VOCAB.font, "Body text font. Prefer a readable one."),
+    scale: { type: "number", minimum: 0.9, maximum: 1.4, description: "Text size, 1 is normal." },
+    density: word(VOCAB.density, "Spacing."),
+    shape: word(VOCAB.shape, "Corners."),
+    texture: word(VOCAB.texture, "Surface texture."),
+    motion: word(VOCAB.motion, "How much things move."),
+    readable: { type: "boolean", description: "Reading-friendly text (dyslexia, tired eyes)." },
+    largeTargets: { type: "boolean", description: "Bigger buttons." },
+    hideDistractions: { type: "boolean", description: "Ask sites to hide banners, tickers and other noise." },
+    notes: {
+      type: "array", maxItems: 6, description: "How you read the words: one entry per word or phrase you used.",
+      items: { type: "object", additionalProperties: false, required: ["word", "means"], properties: { word: { type: "string", maxLength: 40 }, means: { type: "string", maxLength: 90 } } },
+    },
+  };
+  if (!forVisit) {
+    properties.base = word(PRESETS.map((p) => p.id), "Optional preset to start from before your other choices.");
+    properties.name = { type: "string", maxLength: 40, description: "A short, evocative name for the style." };
+  }
+  return { type: "object", additionalProperties: false, properties };
+}
+
+/**
+ * Apply a model's choices to a profile. Untrusted input: every value is checked again,
+ * unknown values are dropped, and normalize() rebuilds the palette with contrast checks.
+ * :return: {profile, notes}
+ */
+export function applyChoices(profile, choices) {
+  const c = choices && typeof choices === "object" ? choices : {};
+  const preset = typeof c.base === "string" ? PRESETS.find((p) => p.id === c.base) : null;
+  const p = preset ? fromPreset(preset) : clone(profile || fromPreset(null));
+  const angle = (v) => (Number.isInteger(v) ? ((v % 360) + 360) % 360 : null);
+  const pct = (v, lo = 0) => (Number.isFinite(v) ? Math.min(100, Math.max(lo, Math.round(v))) : null);
+  if (c.mode === "light" || c.mode === "dark") p.seed.mode = c.mode;
+  for (const key of ["hue", "accentHue", "accent2Hue"]) if (angle(c[key]) !== null) p.seed[key] = angle(c[key]);
+  if (pct(c.tint) !== null) p.seed.tint = pct(c.tint);
+  if (pct(c.accentSat, 20) !== null) p.seed.accentSat = pct(c.accentSat, 20);
+  if (VOCAB.font.includes(c.display)) p.type.display = c.display;
+  // Pixel lettering is for headings only: long text in it is hard to read.
+  if (VOCAB.font.includes(c.body) && c.body !== "pixel") p.type.body = c.body;
+  if (Number.isFinite(c.scale)) p.type.scale = c.scale;
+  for (const key of ["density", "shape", "texture", "motion"]) if (VOCAB[key].includes(c[key])) p[key] = c[key];
+  for (const key of ["readable", "largeTargets", "hideDistractions"]) if (typeof c[key] === "boolean") p.access[key] = c[key];
+  if (c.readable === true) p.access.minContrast = 7;
+  if (typeof c.name === "string" && c.name.trim()) p.name = c.name.trim().slice(0, 40);
+  const notes = (Array.isArray(c.notes) ? c.notes : [])
+    .filter((n) => n && typeof n.word === "string" && typeof n.means === "string")
+    .slice(0, 6).map((n) => ({ word: n.word.slice(0, 40), means: n.means.slice(0, 90) }));
+  p.mood = [...new Set([...(p.mood || []), ...notes.map((n) => n.word.toLowerCase()).filter((w) => w.length > 2 && w.length < 16)])].slice(0, 6);
+  if (preset) p.preset = preset.id;
+  return { profile: normalize(p), notes };
+}

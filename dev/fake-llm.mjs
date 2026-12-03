@@ -4,6 +4,10 @@
 // and link slot are all exercised for real. It logs every request body to --log.
 //
 //   node dev/fake-llm.mjs --port 9000 --log /tmp/fake-llm.jsonl
+//
+// Sent a key (as a real provider would get one, via AI model settings), it also acts like a
+// model that fills the model-driven fields: restyle choices, lend tweaks and site adjusts.
+// That exercises the real-model path end to end without a real key.
 import http from "node:http";
 import fs from "node:fs";
 
@@ -16,7 +20,7 @@ const LOG = args.log || "";
 
 const STYLE_WORDS = /style|wear|look|theme|calm|dark|light|cosy|cozy|readable|read|dyslex|bigger|tired|quiet|retro|90s|font|colou?r|restyle/i;
 
-function decide(body) {
+function decide(body, { smart = false } = {}) {
   const tools = new Map((body.tools || []).map((t) => [t.function.name, t.function]));
   const messages = body.messages || [];
   const system = messages.filter((m) => m.role === "system").map((m) => String(m.content || "")).join("\n");
@@ -48,12 +52,16 @@ function decide(body) {
       if (/did not link/i.test(results.visitor_style)) return { text: "Your Uweb isn't linked here yet. Press **Wear my style** in the corner panel and I'll ask it." };
       return { text: "Your Uweb didn't lend a style this time, so you're seeing our own look. Ask again any time." };
     }
-    if (!called("website_apply_style_plan")) return { call: "website_apply_style_plan", args: { plan } };
+    if (!called("website_apply_style_plan")) {
+      const adjust = smart ? siteAdjust(tools.get("website_apply_style_plan"), userText) : null;
+      return { call: "website_apply_style_plan", args: adjust ? { plan, adjust } : { plan } };
+    }
     const r = unwrap(results.website_apply_style_plan);
     if (!r.ok) return { text: `I couldn't put that style on: ${r.reason || "the page refused it"}.` };
     const site = /You are the assistant on the (.+?) website/.exec(system)?.[1] || "This site";
     const lines = [`You're now wearing **${r.style}** here. ${site} changed: ${(r.granted || []).join(", ")}.`];
     for (const x of r.refused || []) lines.push(`- You asked to ${x.asked}. ${site} said no because ${x.why}. Instead: ${x.instead}.`);
+    if (r.site_choice) lines.push(`${site}'s own choice: it also ${r.site_choice.changes.join(", ")}${r.site_choice.why ? `, because ${r.site_choice.why}` : ""}.`);
     if ((r.context || []).length) lines.push(`Your Uweb's context rules applied: ${r.context.join(", ")}.`);
     lines.push("Press **Take it off** in the corner panel any time to see the site's own look.");
     return { text: lines.join("\n") };
@@ -61,7 +69,10 @@ function decide(body) {
 
   // The visitor's Uweb, running inside a site's tab as its peer.
   if (tools.has("website_lend_style")) {
-    if (!called("website_lend_style")) return { call: "website_lend_style", args: { request: userText.slice(0, 300) } };
+    if (!called("website_lend_style")) {
+      const tweak = smart && /tired|calm|busy|loud/i.test(userText) ? { motion: "none", notes: [{ word: "tired", means: "nothing moves, for this visit" }] } : null;
+      return { call: "website_lend_style", args: tweak ? { request: userText.slice(0, 300), tweak } : { request: userText.slice(0, 300) } };
+    }
     const result = unwrap(results.website_lend_style);
     return { text: result.ok && result.plan ? JSON.stringify(result.plan) : "The visitor chose not to lend their style." };
   }
@@ -96,11 +107,12 @@ function decide(body) {
       if (!called("website_restyle")) {
         const words = userText.replace(/^(please\s+)?(make|set|change)\s+my\s+style\s+(to\s+)?/i, "");
         const tweak = /^(make (it|everything)|more|less|a bit|i'?m)/i.test(words.trim());
-        return { call: "website_restyle", args: { words, mode: tweak ? "tweak" : "new" } };
+        const choices = smart ? smartChoices(words) : null;
+        return { call: "website_restyle", args: { words, mode: tweak ? "tweak" : "new", ...(choices ? { choices } : {}) } };
       }
       const r = unwrap(results.website_restyle);
       if (!r.ok) return { text: r.reason || "I couldn't change your style." };
-      return { text: `Your style is now **${r.style}**: ${(r.traits || []).join(", ")}.\nI read: ${(r.understood || []).map((n) => `"${n.word}" as ${n.means}`).join("; ")}.` };
+      return { text: `Your style is now **${r.style}**: ${(r.traits || []).join(", ")}.\nI read: ${(r.understood || []).map((n) => `"${n.word}" as ${n.means}`).join("; ")}.${r.read_by ? ` (${r.read_by})` : ""}` };
     }
     if (!called("website_get_style")) return { call: "website_get_style", args: {} };
     const data = unwrap(results.website_get_style);
@@ -109,6 +121,41 @@ function decide(body) {
     return { text: `Newest first:\n${log.slice(0, 5).map((e) => `- **${e.site}**: ${e.declined ? "you said not this time" : `wore "${e.style}"${e.refused ? `, said no to ${e.refused} thing${e.refused === 1 ? "" : "s"}` : ""}`}`).join("\n")}` };
   }
   return { text: "ok" };
+}
+
+/** What a model might make of fuzzy words the word rules don't know. */
+function smartChoices(words) {
+  if (/rain|monsoon|mumbai/i.test(words)) {
+    return {
+      name: "Monsoon Sunday", mode: "dark", hue: 205, tint: 30, accentHue: 45, accentSat: 80, accent2Hue: 170,
+      display: "serif", body: "grotesk", texture: "paper", motion: "calm", density: "airy", shape: "soft",
+      notes: [
+        { word: "rainy", means: "a dark, blue-grey ground, like clouds" },
+        { word: "Sunday", means: "airy spacing and slow motion" },
+        { word: "Mumbai", means: "a warm lamp-yellow accent, like street lights in the rain" },
+      ],
+    };
+  }
+  return null;
+}
+
+/** A site agent's adjust: the calmest layout its schema offers, when the visitor is tired. */
+function siteAdjust(tool, userText) {
+  if (!/tired|calm|busy|loud/i.test(userText)) return null;
+  const variants = tool?.parameters?.properties?.adjust?.properties?.variants?.properties || {};
+  const pick = {};
+  for (const [name, spec] of Object.entries(variants)) {
+    const calm = (spec.description || "").split(";").find((part) => /calm/.test(part));
+    const option = calm && spec.enum.find((o) => calm.includes(`${o} suits`));
+    if (option) pick[name] = option;
+  }
+  const regions = tool?.parameters?.properties?.adjust?.properties?.regions?.properties || {};
+  const quiet = {};
+  for (const [name, spec] of Object.entries(regions)) {
+    if (/distraction/.test(spec.description || "")) quiet[name] = spec.enum.includes("hide") ? "hide" : spec.enum[0];
+  }
+  const adjust = { ...(Object.keys(pick).length ? { variants: pick } : {}), ...(Object.keys(quiet).length ? { regions: quiet } : {}) };
+  return Object.keys(adjust).length ? { ...adjust, why: "you said you're tired" } : null;
 }
 
 /** A site action's result: the runtime wraps it as {action, status, result}. */
@@ -184,8 +231,10 @@ const server = http.createServer((req, res) => {
   req.on("data", (d) => { raw += d; });
   req.on("end", () => {
     const body = JSON.parse(raw || "{}");
-    if (LOG) fs.appendFileSync(LOG, JSON.stringify({ at: Date.now(), origin: req.headers.origin, body }) + "\n");
-    const step = decide(body);
+    // A key arrives only on the real-model path (AI model settings). It is never logged.
+    const smart = /^Bearer\s+\S+/.test(req.headers.authorization || "");
+    if (LOG) fs.appendFileSync(LOG, JSON.stringify({ at: Date.now(), origin: req.headers.origin, keyed: smart, body }) + "\n");
+    const step = decide(body, { smart });
     res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-cache" });
     const base = { id: "fake", object: "chat.completion.chunk", model: "scripted-demo" };
     if (step.call) {

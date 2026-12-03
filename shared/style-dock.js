@@ -44,6 +44,7 @@ export class StyleDock {
           <ul class="dock-refused" id="dock-refused"></ul>
         </div>
         <p class="dock-context" id="dock-context" hidden></p>
+        <p class="dock-context" id="dock-choice" hidden></p>
       </div>`;
     document.body.append(root);
     StyleDock.root = root;
@@ -109,6 +110,10 @@ export class StyleDock {
     const ctx = StyleDock.$("#dock-context");
     ctx.hidden = !worn.context?.length;
     ctx.textContent = worn.context?.length ? `Context rules from your Uweb: ${worn.context.join(", ")}.` : "";
+    const choice = StyleDock.$("#dock-choice");
+    const c = worn.siteChoice;
+    choice.hidden = !c?.changes?.length;
+    choice.textContent = c?.changes?.length ? `${StyleDock.options.site}'s own agent also ${c.changes.join(", ")}${c.why ? `: ${c.why}` : ""}.` : "";
   }
 
   /** "Wear my style": link this site's slot to the visitor's Uweb, then ask the assistant. */

@@ -106,7 +106,7 @@ Against the MVP spec (Profile 0.3) and the challenge's submission requirements:
 | Multi-agent network (§2.1, §6) | Each network has two agents: a front agent and a specialist (`style_keeper` on each wearing site, `style_tailor` on Uweb) |
 | Browser runtime (§3.1) | The skill's stock runtime, vendored unchanged in `vendor/agentify-website/` |
 | UI for people | Chat on every page, the Uweb studio, the lend window and the corner panel |
-| LLM and key settings (§4) | The runtime's **AI model settings**: default router in the manifest, optional BYOK, keys kept in the browser |
+| LLM and key settings (§4) | The runtime's **AI model settings**: default router in the manifest, BYOK for Otari, Anthropic, OpenAI and others, keys kept in the browser. A real model reads fuzzy style words, tweaks a style for one visit and makes each site's own choice, within guardrails |
 | Agents use the site | Registered site actions: `get_catalogue`, `add_to_basket` (Bazaar Lane); `get_meeting`, `set_devices` (Huddle); `get_queue`, `play` (Loop Radio); `get_style_contract`, `apply_style_plan` (all three); `get_style`, `restyle`, `lend_style` (Uweb) |
 | Called by other agentic sites | Uweb is called from all three sites through a link slot and shares one bridge action |
 | Consent before contact (§3.2) | The runtime's consent card (mirrored in the corner panel) names Uweb's origin before any contact |
@@ -128,14 +128,45 @@ since the visitor chooses their own Uweb) and no `{partner_rules}` in its front 
   The end-to-end test reads the shop server's request log and checks your words never
   reached it.
 
-## Real models (BYOK)
+## A real AI model
+
+The demo runs on a scripted router, so it works offline and the same way every time. Give
+it your own key and every agent on every site runs on a real model instead.
 
 ```shell
 npm run demo:byok
 ```
 
-Same sites, with `llm_router` pointing at a real provider. Open **AI model settings**
-under a chat and add your own key there. Keys stay in that browser.
+1. Open a site, press its chat button, and open **AI model settings** under the chat.
+2. Paste your key. The page recognises it and fills in the provider and model:
+   **Otari** (`otk_…`), **Anthropic** (`sk-ant-…`) or **OpenAI** (`sk-proj-…`). Google AI
+   Studio, Groq and OpenRouter work too. Press **Save and start**.
+3. Do the same on each site you use. Each site keeps its own key setup, in that browser.
+
+Your key goes only from your browser to the provider. It is never in a URL, never sent to
+a site's server and never logged; the end-to-end test checks every server log for it.
+You can also try a real key on the plain demo (`npm run demo`): typing one into AI model
+settings switches that tab from the scripted router to the provider.
+
+**What the model does.** On Uweb, it reads fuzzy words the word rules don't know ("like a
+rainy Sunday in Mumbai") and picks a style: a name, hues, fonts, spacing, corners,
+texture, motion and access needs, and says how it read each word. When you lend your
+style for one visit ("I'm tired"), it chooses a tweak for that visit only. On each site,
+the site's own agent can make its own choice to fit what you said: one of its own layouts,
+or hiding more of its own noise.
+
+**Guardrails.** A model never writes colours or CSS.
+
+- It picks only from closed word lists and bounded numbers (hues, not hex).
+- Uweb rebuilds the palette from those choices and checks every colour pair for contrast.
+  Pixel lettering is refused for body text.
+- A site's own choice can only pick that site's layouts and hide or fold more. It can
+  never undo something you asked for.
+- The site's `checkPlan()` still rules on everything: locked parts stay, and every refusal
+  comes with a reason.
+- You see any visit tweak in Uweb's window before you lend.
+
+On the plain demo without a key, the scripted router walks the same steps, using Uweb's word rules instead of a model.
 
 ## Hosting
 
@@ -158,7 +189,10 @@ The end-to-end run covers: each site's own look, asking before a style exists, m
 style, the lend window, the shop repainting and explaining itself, reload, Take it off,
 declining, Uweb's log and chat, the calm visit with refusals, the same style on Huddle and
 Loop Radio with their own layouts and refusals, phone layouts, axe-core on every page, and
-the shop server's request log. If Playwright's own browser is not
+the shop server's request log. It also drives the real-model path: a key typed into AI
+model settings, with the provider's address routed to the scripted router, checking that
+the model's style, visit tweak and site choice all land, and that the key reaches no
+server or log. If Playwright's own browser is not
 downloaded, point `E2E_EXECUTABLE` at a Chromium binary.
 
 ## Layout

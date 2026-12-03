@@ -2,6 +2,8 @@
 // a status line, a greeting, site-written confirmation dialogs for irreversible actions,
 // and a focused, labelled consent card. Shared by every demo site.
 
+import { DEMO } from "./demo-config.js";
+
 export class AssistantMount {
   static engine = null;
   static options = { greeting: "", dialogs: {}, reviewDetails: () => ({}) };
@@ -40,6 +42,27 @@ export class AssistantMount {
       console.error("Assistant startup failed", error);
       return null;
     }
+  }
+
+  /** True when the chat runs on a real AI model (a visitor's key, or a site-paid one), not the scripted demo router. */
+  static realModel() {
+    const engine = AssistantMount.engine;
+    if (!engine || engine.mockLLM) return false;
+    // The visitor's own key always means a real model. The scripted demo router is
+    // "publisher funded" too, but it only follows a script, so it doesn't count.
+    if (engine.byokKey && engine.byokKey !== "demo" && !engine.publisherFundedLLM) return true;
+    return !DEMO.scripted && AssistantMount.publisherFunded();
+  }
+
+  /** Send a message to the assistant as if typed, optionally opening the chat drawer. */
+  static ask(text, { open = false } = {}) {
+    const input = document.querySelector("#ns-input");
+    if (!input) return false;
+    if (open) document.querySelector("#chat-toggle[aria-expanded=false]")?.click();
+    input.value = text;
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    document.querySelector("#ns-send")?.click();
+    return true;
   }
 
   static publisherFunded() {
