@@ -132,3 +132,37 @@ test("normalizeContract survives an empty contract", () => {
   assert.equal(c.minContrast, 4.5);
   assert.deepEqual(checkPlan({}, null).granted, []);
 });
+
+const HUDDLE = JSON.parse(fs.readFileSync(new URL("../sites/huddle/style-contract.json", import.meta.url)));
+const LOOP = JSON.parse(fs.readFileSync(new URL("../sites/loop/style-contract.json", import.meta.url)));
+
+test("each site picks its own layout for the same style", () => {
+  const arcade = compile("90s arcade").profile, calm = compile("calm").profile;
+  assert.equal(composePlan(arcade, HUDDLE, { now: NOON }).variants.tiles, "strip");
+  assert.equal(composePlan(arcade, LOOP, { now: NOON }).variants.player, "vinyl");
+  assert.equal(composePlan(calm, HUDDLE, { now: NOON }).variants.tiles, "speaker");
+  assert.equal(composePlan(calm, LOOP, { now: NOON }).variants.player, "minimal");
+});
+
+test("on a call, distractions go but the recording light and red Leave stay", () => {
+  const plan = composePlan(compile("90s arcade").profile, HUDDLE, { now: NOON });
+  assert.ok(plan.context.includes("On calls"));
+  const r = checkPlan(plan, HUDDLE, { brand: "#d92d20" });
+  assert.equal(r.applied.regions.reactions, "hide");
+  assert.equal(r.applied.regions.sidechat, "hide");
+  assert.equal(r.applied.regions.recording, undefined);
+  assert.equal(r.applied.attrs["data-c-leave"], undefined);
+  assert.ok(r.refused.some((x) => /recording/.test(x.asked) && /recorded/.test(x.why)));
+  assert.ok(r.refused.some((x) => /Leave/.test(x.asked) && /Huddle's own colour/.test(x.instead)));
+});
+
+test("Loop Radio hides the upsell for a calm style but keeps the credits", () => {
+  const r = checkPlan(composePlan(compile("calm").profile, LOOP, { now: NOON }), LOOP);
+  assert.equal(r.applied.regions.upsell, "hide");
+  assert.equal(r.applied.regions.credits, undefined);
+  assert.ok(r.refused.some((x) => /credits/.test(x.asked)));
+});
+
+test("every site's contract gives a valid action schema", () => {
+  for (const c of [BAZAAR, HUDDLE, LOOP]) checkSchema(planSchema(c));
+});

@@ -1,0 +1,38 @@
+{
+  "osp": "0.1",
+  "site": "Huddle",
+  "kind": "call",
+  "minContrast": 4.5,
+  "tokens": ["palette", "font.display", "font.body", "scale", "density", "shape", "texture", "motion"],
+  "fonts": {
+    "body": { "refuse": ["pixel"], "instead": "grotesk", "why": "the names under each tile must stay readable at a glance" }
+  },
+  "variants": {
+    "tiles": {
+      "label": "Tile layout",
+      "default": "grid",
+      "options": {
+        "grid": ["compact", "bold"],
+        "speaker": ["focus", "calm", "plain", "airy", "readable"],
+        "strip": ["playful", "retro", "lively", "cosy", "warm", "bevel"]
+      }
+    }
+  },
+  "regions": {
+    "reactions": { "label": "Floating reactions", "role": "distraction", "allow": ["hide"] },
+    "sidechat": { "label": "Side chat", "role": "distraction", "allow": ["hide", "collapse"] },
+    "recording": {
+      "label": "Recording light", "role": "chrome", "allow": [],
+      "locked": "everyone on a call must be able to see that it is being recorded",
+      "instead": { "text": "kept it on screen" }
+    }
+  },
+  "controls": {
+    "leave": { "label": "Leave button", "tones": ["brand"], "why": "Leave stays red so anyone can find it fast" }
+  },
+  "locked": [
+    { "what": "Recording light", "rule": "always visible while the call is recorded" },
+    { "what": "Leave button", "rule": "always red and always in the controls bar" },
+    { "what": "Mute and camera", "rule": "always reachable, and their state is always shown" }
+  ]
+}

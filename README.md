@@ -19,6 +19,8 @@ and the stock browser runtime from its `agentify-website` skill (vendored unchan
 | ![Bazaar Lane](docs/screenshots/01-bazaar-own.png) | ![Uweb studio](docs/screenshots/03-uweb-arcade.png) | ![Lend window](docs/screenshots/04-lend-window.png) |
 | **The same shop, wearing it** | **Calm: what the shop keeps, and why** | **Phone** |
 | ![Bazaar in Night arcade](docs/screenshots/05-bazaar-arcade.png) | ![Calm visit](docs/screenshots/08-bazaar-calm.png) | ![Phone](docs/screenshots/10-mobile-bazaar.png) |
+| **A video call in its own look** | **The call, wearing it** | **A music player, wearing it** |
+| ![Huddle](docs/screenshots/11-huddle-own.png) | ![Huddle in Night arcade](docs/screenshots/12-huddle-arcade.png) | ![Loop Radio in Night arcade](docs/screenshots/14-loop-radio-arcade.png) |
 
 ## Try it in one minute
 
@@ -26,7 +28,7 @@ Needs Node 22+ and Chrome or Firefox (they resolve `*.localhost` to your machine
 
 ```shell
 npm install        # dev tools only: axe-core and Playwright, for the checks
-npm run demo       # builds and serves both sites, plus a scripted AI router
+npm run demo       # builds and serves all four sites, plus a scripted AI router
 ```
 
 1. Open **http://uweb.localhost:8081/**, type *dark, cosy, like a 90s game* and press
@@ -40,6 +42,17 @@ npm run demo       # builds and serves both sites, plus a scripted AI router
    header, and says why.
 5. Press **Take it off** to see the shop's own look again. Back on Uweb, ask *Which sites
    have worn my style?* or *make it calmer*.
+6. Wear the same style on **Huddle** (a video call) and **Loop Radio** (a music player).
+   Each makes its own choices: Huddle lays the tiles out as a photo strip, hides its
+   floating reactions because you're on a call, and keeps its recording light and red
+   Leave button, saying why. Loop Radio switches to a spinning vinyl player.
+
+| Site | Address | Kind | What it always keeps |
+| --- | --- | --- | --- |
+| Uweb | http://uweb.localhost:8081/ | Your style agent | |
+| Bazaar Lane | http://bazaar.localhost:8080/ | Shop | Prices, the Pay button, its name |
+| Huddle | http://huddle.localhost:8082/ | Video call | The recording light, a red Leave button, mute and camera |
+| Loop Radio | http://loopradio.localhost:8083/ | Music player | Artist and writer credits, the play controls |
 
 ## The Open Style Protocol (OSP 0.1)
 
@@ -90,20 +103,20 @@ Against the MVP spec (Profile 0.3) and the challenge's submission requirements:
 | Requirement | How it is met |
 | --- | --- |
 | Public `.json` network (spec §2, §3.3) | Each site publishes `agent-manifest.json`, `<network>.network.json`, `links.json` and discovery files, built by the skill's own `build_network.mjs` |
-| Multi-agent network (§2.1, §6) | Each network has two agents: Bazaar Lane's `bazaar_assistant` and `style_keeper`; Uweb's `uweb_agent` and `style_tailor` |
+| Multi-agent network (§2.1, §6) | Each network has two agents: a front agent and a specialist (`style_keeper` on each wearing site, `style_tailor` on Uweb) |
 | Browser runtime (§3.1) | The skill's stock runtime, vendored unchanged in `vendor/agentify-website/` |
 | UI for people | Chat on every page, the Uweb studio, the lend window and the corner panel |
 | LLM and key settings (§4) | The runtime's **AI model settings**: default router in the manifest, optional BYOK, keys kept in the browser |
-| Agents use the site | Registered site actions: `get_catalogue`, `add_to_basket`, `get_style_contract`, `apply_style_plan`; `get_style`, `restyle`, `lend_style` |
-| Called by other agentic sites | Uweb is called from Bazaar Lane through a link slot and shares one bridge action |
+| Agents use the site | Registered site actions: `get_catalogue`, `add_to_basket` (Bazaar Lane); `get_meeting`, `set_devices` (Huddle); `get_queue`, `play` (Loop Radio); `get_style_contract`, `apply_style_plan` (all three); `get_style`, `restyle`, `lend_style` (Uweb) |
+| Called by other agentic sites | Uweb is called from all three sites through a link slot and shares one bridge action |
 | Consent before contact (§3.2) | The runtime's consent card (mirrored in the corner panel) names Uweb's origin before any contact |
 | Caller-owned binding (§3.3) | The link lives in the shop origin's browser storage |
 | CORS for public artifacts (§3.3) | `serve_site.mjs` locally; the build writes `_headers` for Netlify or Cloudflare Pages |
 | HTTPS in production (§3.3) | `build:prod` refuses non-https origins |
 
-The build reports two expected warnings: `link_slots` (by design, since the visitor
-chooses their own Uweb) and no `{partner_rules}` in `bazaar_assistant` (its instructions
-carry rules written for a visitor's style agent instead of a partner shop).
+The build reports two expected warnings per wearing site: `link_slots` (by design,
+since the visitor chooses their own Uweb) and no `{partner_rules}` in its front agent
+(its instructions carry rules written for a visitor's style agent instead of a partner).
 
 ## Pro-user by design
 
@@ -141,10 +154,11 @@ npm run e2e         # builds, serves, and drives Chromium through every scenario
 npm run e2e:firefox # the same against your installed Firefox
 ```
 
-The end-to-end run covers: both sites' own looks, asking before a style exists, making a
+The end-to-end run covers: each site's own look, asking before a style exists, making a
 style, the lend window, the shop repainting and explaining itself, reload, Take it off,
-declining, Uweb's log and chat, the calm visit with refusals, the phone layout, axe-core
-on every page, and the shop server's request log. If Playwright's own browser is not
+declining, Uweb's log and chat, the calm visit with refusals, the same style on Huddle and
+Loop Radio with their own layouts and refusals, phone layouts, axe-core on every page, and
+the shop server's request log. If Playwright's own browser is not
 downloaded, point `E2E_EXECUTABLE` at a Chromium binary.
 
 ## Layout
@@ -153,7 +167,9 @@ downloaded, point `E2E_EXECUTABLE` at a Chromium binary.
 osp/           the Open Style Protocol: profile.js, plan.js, color.js, kit.css, fonts
 sites/uweb/    your style agent: studio, preview wall, lend window (bridge/)
 sites/bazaar/  a demo shop with a loud default look and a style contract
-shared/        the corner panel (style-dock.js), chat drawer, page bootstrap
+sites/huddle/  a demo video call (no camera or microphone is ever opened)
+sites/loop/    a demo music player (no audio is played)
+shared/        the corner panel (style-dock.js), the two OSP site actions, chat drawer
 dev/           build, demo server, scripted router, end-to-end checks
 vendor/        the spec's agentify-website runtime and build tools, unchanged
 ```

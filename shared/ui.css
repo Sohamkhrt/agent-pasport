@@ -56,6 +56,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
   --ns-msgbg: color-mix(in srgb, var(--ground) 70%, var(--line));
   --ns-muted: var(--muted);
 }
+/* The runtime paints --ns-primary inline from the site's theme. A worn style wins over it. */
+html[data-osp="on"] #agent-app { --ns-primary: color-mix(in srgb, var(--accent) 52%, black) !important; }
 #agent-app .ns-chat { background: var(--ns-bg); }
 #agent-app input[type="checkbox"], #agent-app input[type="radio"] { width: auto; }
 #agent-app .ns-header { flex-wrap: wrap; }

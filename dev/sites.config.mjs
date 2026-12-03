@@ -12,6 +12,8 @@ import fs from "node:fs";
 const LOCAL_ORIGINS = {
   uweb: "http://uweb.localhost:8081/",
   bazaar: "http://bazaar.localhost:8080/",
+  huddle: "http://huddle.localhost:8082/",
+  loop: "http://loopradio.localhost:8083/",
 };
 
 const SCRIPTED_ROUTER = { base_url: "http://127.0.0.1:9000/v1", mock: false, publisher_funded: true, byok_router: "https://api.otari.ai/api/v1" };
@@ -20,6 +22,8 @@ const BYOK_ROUTER = { base_url: "https://api.otari.ai/api/v1", mock: false, byok
 export const SITES = {
   uweb: { folder: "uweb", hocon: "uweb.hocon", network: "uweb", name: "Uweb", kind: "Your style" },
   bazaar: { folder: "bazaar", hocon: "bazaar_lane.hocon", network: "bazaar_lane", name: "Bazaar Lane", kind: "Shop" },
+  huddle: { folder: "huddle", hocon: "huddle.hocon", network: "huddle", name: "Huddle", kind: "Video call" },
+  loop: { folder: "loop", hocon: "loop_radio.hocon", network: "loop_radio", name: "Loop Radio", kind: "Music" },
 };
 
 /** The everyday sites that wear the visitor's style (everything but Uweb itself). */
