@@ -4,7 +4,9 @@
   "private": true,
   "description": "Bring your own agent to any agentic website. An entry to the Open Agentic Web Challenge.",
   "type": "module",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "build": "node dev/build.mjs --target local",
     "build:byok": "node dev/build.mjs --target byok",
@@ -12,9 +14,12 @@
     "demo": "node dev/demo.mjs --target local",
     "demo:byok": "node dev/demo.mjs --target byok",
     "test": "node --test test/*.test.mjs",
-    "e2e": "node dev/e2e.mjs"
+    "e2e": "node dev/e2e.mjs",
+    "e2e:chrome": "node dev/e2e.mjs --browser chrome",
+    "e2e:firefox": "node dev/e2e.mjs --browser firefox"
   },
   "devDependencies": {
-    "axe-core": "4.10.2"
+    "axe-core": "4.10.2",
+    "playwright": "1.65.2"
   }
 }
