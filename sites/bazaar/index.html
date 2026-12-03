@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bazaar Lane · Things for home, desk and road</title>
+  <meta name="description" content="A demo agentic shop that can wear your own style through your Uweb.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M3 12 6 4h20l3 8z' fill='%23c2410c'/><rect x='5' y='12' width='22' height='16' fill='%23191714'/></svg>">
+  <script src="osp/boot.js"></script>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="osp/kit.css">
+  <link rel="stylesheet" href="assistant.css">
+  <link rel="stylesheet" href="kit/ui.css">
+  <link rel="stylesheet" href="kit/dock.css">
+  <script type="module" src="site.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to products</a>
+  <p class="demo-ribbon" id="demo-ribbon" hidden></p>
+
+  <div class="ticker" data-osp-region="ticker" aria-label="Offers">
+    <p class="ticker-track"><span>Free delivery over ₹999</span><span>New in: hand-thrown mugs</span><span>Winter market: up to 20% off</span><span>Free delivery over ₹999</span><span>New in: hand-thrown mugs</span><span>Winter market: up to 20% off</span></p>
+  </div>
+
+  <header class="top">
+    <div class="wrap top-row">
+      <a class="brand" href="./" data-osp-region="brand">
+        <svg class="awning" viewBox="0 0 64 40" aria-hidden="true"><path d="M2 16 10 2h44l8 14z" fill="var(--accent)"/><path d="M2 16h12v3a6 6 0 0 1-12 0zM14 16h12v3a6 6 0 0 1-12 0zM26 16h12v3a6 6 0 0 1-12 0zM38 16h12v3a6 6 0 0 1-12 0zM50 16h12v3a6 6 0 0 1-12 0z" fill="var(--ink)"/><rect x="8" y="26" width="48" height="12" fill="var(--accent2)"/></svg>
+        <span class="wordmark">Bazaar Lane</span>
+      </a>
+      <form class="search" role="search" onsubmit="return false">
+        <label class="visually-hidden" for="q">Search products</label>
+        <input id="q" type="search" placeholder="Search mugs, lamps, backpacks…">
+      </form>
+      <a class="basket-pill osp-raised" href="#basket">Basket <span id="basket-count">0</span></a>
+    </div>
+    <nav class="cats" aria-label="Categories" data-osp-region="categories">
+      <div class="wrap"><a href="#aisle-Kitchen">Kitchen</a><a href="#aisle-Desk">Desk</a><a href="#aisle-Living">Living</a><a href="#aisle-Outdoors">Outdoors</a><a href="#basket">Gift cards</a></div>
+    </nav>
+  </header>
+
+  <main id="main" class="wrap layout">
+    <div class="feed">
+      <section class="promo osp-raised" data-osp-region="promo" aria-labelledby="promo-h">
+        <div>
+          <p class="promo-kicker">Winter market</p>
+          <h1 id="promo-h">Lamps for long evenings</h1>
+          <p>Up to 20% off desk and floor lamps this week.</p>
+        </div>
+        <svg class="promo-art" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="56" fill="var(--accent2)"/><path d="M40 98h40" stroke="var(--ground)" stroke-width="6" stroke-linecap="round"/><path d="M52 98V62l22-22" stroke="var(--ground)" stroke-width="6" fill="none"/><path d="M66 24l28 14-18 18z" fill="var(--accent)"/></svg>
+      </section>
+
+      <section class="trending" data-osp-region="trending" aria-labelledby="trending-h">
+        <h2 id="trending-h">Trending now</h2>
+        <ul id="trending-list" class="trend-list"></ul>
+      </section>
+
+      <section class="products" aria-labelledby="products-h">
+        <div class="products-head">
+          <h2 id="products-h">All products</h2>
+          <span id="product-count" class="muted"></span>
+        </div>
+        <div id="catalogue" class="catalogue"></div>
+      </section>
+    </div>
+
+    <aside class="basket osp-raised" id="basket" aria-labelledby="basket-h">
+      <h2 id="basket-h">Your basket</h2>
+      <p id="basket-empty" class="muted">Nothing here yet.</p>
+      <ul id="basket-lines" class="basket-lines"></ul>
+      <p class="basket-total"><span>Total</span><strong id="basket-total">₹0</strong></p>
+      <button type="button" id="pay" class="btn pay osp-raised" data-osp-control="pay" disabled>Pay now</button>
+      <p id="basket-note" class="small muted" role="status"></p>
+    </aside>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap">Bazaar Lane is a demo shop for Uweb, an entry to the Open Agentic Web Challenge. Its assistant runs in your browser on the Worldwide Agentic Web runtime.</div>
+  </footer>
+
+  <button type="button" class="btn chat-toggle osp-raised" id="chat-toggle" aria-controls="assistant" aria-expanded="false">Ask Bazaar Lane</button>
+  <section id="assistant" class="drawer" aria-labelledby="assistant-heading">
+    <div class="drawer-head">
+      <h2 id="assistant-heading">Ask Bazaar Lane</h2>
+      <button type="button" class="btn small quiet" data-close aria-label="Close the assistant">Close</button>
+    </div>
+    <div class="drawer-body">
+      <p class="assistant-note">Your messages go to the AI model in the settings below.</p>
+      <p id="assistant-status" role="status">Connecting the assistant…</p>
+      <ul class="suggestions" data-suggestions aria-label="Try asking">
+        <li><button type="button">What can my style change on this site?</button></li>
+        <li><button type="button">Which lamps do you have?</button></li>
+      </ul>
+      <div id="agent-app">
+        <div data-ns-slot="header"></div>
+        <div data-ns-slot="chat"></div>
+        <div data-ns-slot="agents" hidden></div>
+        <div data-ns-slot="settings"></div>
+      </div>
+    </div>
+  </section>
+</body>
+</html>

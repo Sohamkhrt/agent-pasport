@@ -1,5 +1,5 @@
-// Builds the demo and serves it: the passport and two shops on three origins, plus the
-// scripted router for the local target.
+// Builds the demo and serves it: Uweb and every demo site, each on its own origin, plus
+// the scripted router for the local target.
 //
 //   node dev/demo.mjs [--target local|byok] [--logs <dir>]
 //
@@ -9,7 +9,7 @@ import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { target as getTarget } from "./sites.config.mjs";
+import { SITES, target as getTarget } from "./sites.config.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2);
@@ -33,15 +33,15 @@ const run = (label, argv) => {
 };
 
 if (target.scripted) run("router", [path.join(ROOT, "dev/fake-llm.mjs"), "--port", "9000", "--log", path.join(LOGS, "router.jsonl")]);
-run("passport", [SERVE, path.join(DIST, "passport"), "--port", "8081", "--open-as", "passport.localhost", "--log", path.join(LOGS, "passport.jsonl")]);
-run("tiffin", [SERVE, path.join(DIST, "tiffin"), "--port", "8080", "--open-as", "tiffin.localhost", "--log", path.join(LOGS, "tiffin.jsonl")]);
-run("kurta", [SERVE, path.join(DIST, "kurta"), "--port", "8083", "--open-as", "kurta.localhost", "--log", path.join(LOGS, "kurta.jsonl")]);
+for (const [id, site] of Object.entries(SITES)) {
+  const origin = new URL(target.origins[id]);
+  run(id, [SERVE, path.join(DIST, site.folder), "--port", origin.port, "--open-as", origin.hostname, "--log", path.join(LOGS, `${id}.jsonl`)]);
+}
 
 setTimeout(() => {
-  console.log(`\nAgent Passport demo (${target.name}) is running:
-  Passport      ${target.origins.passport}
-  Tiffin Corner ${target.origins.tiffin}
-  Kurta Ghar    ${target.origins.kurta}
+  const rows = Object.entries(SITES).map(([id, site]) => `  ${site.name.padEnd(13)} ${target.origins[id]}`).join("\n");
+  console.log(`\nUweb demo (${target.name}) is running:
+${rows}
 ${target.scripted ? "  Router        http://127.0.0.1:9000/v1 (scripted, no key needed)\n" : "  Add your own AI key in each page's AI model settings.\n"}  Request logs  ${path.relative(ROOT, LOGS)}/
 Press Ctrl+C to stop.`);
 }, 800);

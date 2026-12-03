@@ -1,7 +1,6 @@
 {
   "origins": {
-    "passport": "https://passport.example.org/",
-    "tiffin": "https://tiffin.example.org/",
-    "kurta": "https://kurta.example.org/"
+    "uweb": "https://uweb-demo.netlify.app/",
+    "bazaar": "https://bazaar-lane-demo.netlify.app/"
   }
 }

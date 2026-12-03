@@ -1,0 +1,85 @@
+{
+  "brand": "Bazaar Lane Assistant",
+  "networks": [
+    {
+      "name": "bazaar_lane",
+      "front_man": "bazaar_assistant",
+      "hocon": "./bazaar_lane.network.json",
+      "description": "Helps you shop Bazaar Lane, and wears your own style when you ask your Uweb to lend it.",
+      "tags": [
+        "agentified-website",
+        "open-style-protocol"
+      ],
+      "sample_queries": [
+        "Wear my style here.",
+        "What can my style change on this site?",
+        "Which lamps do you have under ₹2000?",
+        "Add the stoneware mug to my basket."
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "http://127.0.0.1:9000/v1",
+    "mock": false,
+    "publisher_funded": true,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Calls only the Uweb the visitor links in this browser, after the visitor agrees."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "bazaar_lane",
+    "front_man": "bazaar_assistant",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#c2410c"
+  },
+  "open_style": {
+    "protocol": "osp/0.1",
+    "contract": "Copied here from style-contract.json by the build",
+    "slot": "visitor_style"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "bazaar_lane",
+        "front_man": "bazaar_assistant",
+        "aliases": [
+          "bazaar_lane",
+          "bazaar_assistant"
+        ],
+        "url": "bazaar_lane"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_catalogue",
+      "add_to_basket",
+      "get_style_contract",
+      "apply_style_plan"
+    ]
+  }
+}

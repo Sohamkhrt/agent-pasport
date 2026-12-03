@@ -7,29 +7,30 @@
 //   prod   Public origins from dev/deploy.json (see README), real models via BYOK.
 import fs from "node:fs";
 
-// Three host names, so each site is its own origin and the runtime's key cookie never
-// reaches another site. Chrome and Firefox resolve *.localhost to this machine.
+// One host name per site, so each is its own origin. Chrome and Firefox resolve
+// *.localhost to this machine.
 const LOCAL_ORIGINS = {
-  passport: "http://passport.localhost:8081/",
-  tiffin: "http://tiffin.localhost:8080/",
-  kurta: "http://kurta.localhost:8083/",
+  uweb: "http://uweb.localhost:8081/",
+  bazaar: "http://bazaar.localhost:8080/",
 };
 
 const SCRIPTED_ROUTER = { base_url: "http://127.0.0.1:9000/v1", mock: false, publisher_funded: true, byok_router: "https://api.otari.ai/api/v1" };
 const BYOK_ROUTER = { base_url: "https://api.otari.ai/api/v1", mock: false, byok_router: "https://api.otari.ai/api/v1" };
 
 export const SITES = {
-  passport: { folder: "passport", hocon: "agent_passport.hocon", network: "agent_passport", name: "Agent Passport" },
-  tiffin: { folder: "tiffin", hocon: "tiffin_corner.hocon", network: "tiffin_corner", name: "Tiffin Corner", kind: "Veg tiffins and thalis", emoji: "🍛" },
-  kurta: { folder: "kurta", hocon: "kurta_ghar.hocon", network: "kurta_ghar", name: "Kurta Ghar", kind: "Handloom kurtas", emoji: "🧵" },
+  uweb: { folder: "uweb", hocon: "uweb.hocon", network: "uweb", name: "Uweb", kind: "Your style" },
+  bazaar: { folder: "bazaar", hocon: "bazaar_lane.hocon", network: "bazaar_lane", name: "Bazaar Lane", kind: "Shop" },
 };
+
+/** The everyday sites that wear the visitor's style (everything but Uweb itself). */
+export const WEARERS = Object.keys(SITES).filter((id) => id !== "uweb");
 
 export function target(name) {
   if (name === "local") return { name, origins: LOCAL_ORIGINS, router: SCRIPTED_ROUTER, scripted: true };
   if (name === "byok") return { name, origins: LOCAL_ORIGINS, router: BYOK_ROUTER, scripted: false };
   if (name === "prod") {
     const file = new URL("./deploy.json", import.meta.url);
-    if (!fs.existsSync(file)) throw new Error("prod needs dev/deploy.json with {\"origins\": {\"passport\", \"tiffin\", \"kurta\"}}. Copy dev/deploy.example.json.");
+    if (!fs.existsSync(file)) throw new Error(`prod needs dev/deploy.json with {"origins": {${Object.keys(SITES).map((k) => `"${k}"`).join(", ")}}}. Copy dev/deploy.example.json.`);
     const { origins } = JSON.parse(fs.readFileSync(file, "utf8"));
     for (const key of Object.keys(SITES)) {
       if (!/^https:\/\/[^/]+\/(.*\/)?$/.test(origins?.[key] || "")) throw new Error(`deploy.json origins.${key} must be an https URL ending in /`);

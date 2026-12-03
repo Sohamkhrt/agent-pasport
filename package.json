@@ -1,8 +1,8 @@
 {
-  "name": "agent-passport",
-  "version": "0.2.0",
+  "name": "uweb",
+  "version": "0.3.0",
   "private": true,
-  "description": "Bring your own agent to any agentic website. An entry to the Open Agentic Web Challenge.",
+  "description": "Uweb: your own look on every agentic website, through the Open Style Protocol. An entry to the Open Agentic Web Challenge.",
   "type": "module",
   "engines": {
     "node": ">=22"
