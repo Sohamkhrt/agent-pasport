@@ -1,74 +1,146 @@
 # Agent Passport
 
-Bring your own agent to any agentic website. You keep a small passport agent that knows
-your needs (diet, allergies, budget, language, sizes). A shop that adds one link slot asks
-your passport what you need, you approve the answer in the passport's own window, and the
-shop gets only what you ticked.
+**Bring your own needs to any agentic website, and stamp every answer yourself.**
+
+You keep a small passport on your own device: diet, allergies, foods you avoid, budgets,
+clothing size, favourite colours, reply language. A shop that adds one link slot can have
+its assistant *ask* your passport what you need. The answer is never automatic: your
+passport opens its own window, shows exactly what was asked, and you tick what that shop
+may learn. The shop's menu re-ranks around you, and the reply comes in your language.
 
 An entry for the [Open Agentic Web Challenge](https://cognizant-agenticweb.devpost.com/),
 built on the [Worldwide Agentic Web MVP spec](https://github.com/cognizant-ai-labs/agentic-web/blob/main/docs/worldwide_agentic_web_mvp_spec.md)
-and the stock browser runtime from its `agentify-website` skill.
+and the stock browser runtime from its `agentify-website` skill (vendored unchanged).
 
-> Status: **week-1 spike**. The full loop works end to end with a scripted model. The UI is
-> deliberately rough.
+| The passport | Its approval window | A shop, tailored |
+| --- | --- | --- |
+| ![Passport](docs/screenshots/01-passport-filled.png) | ![Share window](docs/screenshots/04-share-window.png) | ![Tiffin Corner](docs/screenshots/06-tiffin-tailored.png) |
+
+## Try it in one minute
+
+Needs Node 22+ and Chrome or Firefox (they resolve `*.localhost` to your machine).
+
+```shell
+npm install        # only axe-core, for the accessibility checks
+npm run demo       # builds and serves all three sites, plus a scripted AI router
+```
+
+1. Open **http://passport.localhost:8081/** and press **Use Asha's sample**.
+2. Under **Try it at a demo shop**, open **Tiffin Corner**, then press **Link passport**.
+3. Ask *What should I order tonight?* Allow the card, open your passport's window,
+   untick anything you like, and press **Share**.
+4. Watch the menu re-rank, read **Where your data went**, then see the new stamp back on
+   your passport. Do the same at **Kurta Ghar**: same passport, different facts asked.
+
+`npm run demo` needs no AI key: answers come from `dev/fake-llm.mjs`, a scripted router,
+and every page says so. Everything else (link binding, consent card, cross-origin window,
+selective disclosure, re-ranking) is the real runtime. For real models, see below.
 
 ## How it works
 
-1. The shop's network declares an unbound link slot, `visitor_passport` (`link_slots`
-   in `sites/tiffin/tiffin_corner.hocon`).
-2. **Connect passport** on the shop's page binds the slot to the visitor's passport URL,
-   in that browser only (spec §3.3, caller-owned binding). The runtime stores it in the
-   shop origin's `localStorage` and allows the passport's origin for this tab. The
-   shop's published `links.json` and its closed peer policy do not change.
-3. The shop's agent calls `visitor_passport`. The runtime shows its consent card first,
-   then fetches the passport's public network and runs it in the shop's tab, on the
-   caller's router.
-4. The passport's only shared action, `share_needs`, opens a window on the passport's own
-   origin. That window can read the visitor's facts (first-party storage), shows only the
-   ones relevant to the request, and lets the visitor untick any.
-5. Only the ticked facts return to the shop's agent, which re-ranks the menu through the
-   shop's own site actions.
+```
+ Shop tab (tiffin.localhost)                         Passport (passport.localhost)
+ ───────────────────────────                         ─────────────────────────────
+ shop's assistant ── visitor_passport (link slot) ─►  public rules file, no facts
+        │                 consent card first                 │
+        │◄──── passport agent runs in the shop's tab ────────┘
+        │          calls share_needs over the bridge
+        │                          └────────────────────►  window on the passport's origin
+        │                                                  reads facts from its own storage
+        │◄──────────── only the ticked facts ─────────────  visitor ticks, stamps the log
+ website_apply_preferences → page re-ranks
+```
 
-The passport's network file is public (spec §1.1), so it holds rules only. The facts live
-in the passport origin's `localStorage` on the visitor's device.
+1. **A slot, not a partner.** Each shop's network declares an unbound link slot,
+   `visitor_passport` (`link_slots` in `sites/tiffin/tiffin_corner.hocon`). The shop
+   publishes no passport URL and keeps a closed peer policy.
+2. **Caller-owned binding (spec §3.3).** **Link passport** binds the slot to the visitor's
+   passport in that browser only: the runtime's own `resolveLink` validates the address,
+   allows its origin for the tab and stores it in the shop origin's `localStorage`. The
+   bar also refuses agent sites that are not passports. Opening a shop from the passport
+   page (`#passport=<url>`) fills the address in; linking still needs a click.
+3. **Consent first.** When the shop's agent calls `visitor_passport`, the runtime shows its
+   consent card before any contact, then fetches the passport's public network and runs
+   it in the shop's tab on the shop's router.
+4. **A window on the passport's own origin.** The passport shares one bridge action,
+   `share_needs`. It is a "write", so it runs in a window on the passport's origin: a
+   hidden frame would get partitioned storage and see nothing. The window pre-ticks only
+   the facts the request is about (a food request never sees your clothing size), keeps
+   the rest folded and off, lets you answer as another profile, and stamps the log.
+5. **Only what you ticked returns**, once, for that request. The shop's agent passes it to
+   its own `website_apply_preferences`, which greys and sorts the page with reasons
+   ("Has peanut", "No L in stock"), and the shop shows chips with **Show everything**.
+
+The passport's `agent_passport.network.json` is public (spec §1.1), so it holds rules
+only. Facts live in the passport origin's `localStorage` on the visitor's device.
+
+## What makes it a good citizen of the agentic web
+
+- **Any shop can adopt it with one slot** and one `apply_preferences` action. Nothing in
+  the runtime is patched; the shared kit (`shared/`) is optional page code.
+- **No central server, no account.** Three static sites on three origins.
+- **Proof, not promises.** Each shop shows *Where your data went*, built from the
+  browser's own Resource Timing: the passport's site served public files only; the shop's
+  server served page files only; the AI router got the chat. The end-to-end test also
+  reads each server's request log and checks that no fact ever reached it.
+- **Honest limits** are on the passport page itself (see below).
+
+## Privacy model and limits
+
+- Shared facts go into the shop assistant's prompt, so they reach the AI router that
+  assistant uses. In the demo that is a publisher-funded router; with your own key
+  (BYOK), it is your provider. Full privacy needs BYOK.
+- The shop's own page code runs in the same tab as its assistant and could read what was
+  shared. The passport limits this by sharing the minimum per request; it cannot prevent it.
+- `share_needs` accepts calls from any origin (`callerOrigins: ["*"]`). The skill advises
+  exact origins for writes; here the passport's window is the consent step, so any shop
+  may *ask*, and only the visitor decides what it *gets*.
+- The build reports four expected warnings: `link_slots` (by design; the bar replaces the
+  runtime's URL prompt) and no `{partner_rules}` in the shop agents (they use
+  `{passport_slot_rules}`, written for a visitor-owned passport instead of a partner shop).
+
+## Real models (BYOK)
+
+```shell
+npm run demo:byok
+```
+
+Same three sites, with `llm_router` pointing at a real provider. Open **AI model settings**
+under a shop's chat and add your own key there. Keys stay in that browser; never paste
+them anywhere else. The networks use `alibaba/qwen3.8-flash`, the skill's default.
+
+## Hosting
+
+Each site must be its own origin (passport and shops must not share storage).
+
+1. Copy `dev/deploy.example.json` to `dev/deploy.json` with three `https://` origins.
+2. `npm run build:prod` writes `dist/prod/{passport,tiffin,kurta}/`, static files only.
+3. Publish each folder at its origin, with CORS allowed for the JSON files and the bridge
+   page frameable, as the skill's `bundle_and_hosting.md` describes.
+
+## Tests
+
+```shell
+npm test        # unit tests: relevance rules, cleaning, profiles, migration, fit rules
+npm run e2e     # builds, serves, and drives Chromium through every scenario
+```
+
+The end-to-end run (`dev/e2e.mjs`, 35 checks) covers both shops, an unticked fact that
+must not arrive, declining, an empty passport, no passport linked, a wrong address, the
+phone layout, axe-core on every page and the share window, and the three servers' request
+logs. Screenshots land in `e2e-out/`; a copy is in `docs/screenshots/`.
+
+Checked in Chromium only so far. Firefox and Safari still need a manual pass (Safari needs
+`*.localhost` mapped in `/etc/hosts`).
 
 ## Layout
 
 | Path | What |
 | --- | --- |
-| `sites/passport/` | The passport site: facts editor, disclosure log, `agent_passport` network, `bridge/share-window.js` |
-| `sites/tiffin/` | Tiffin Corner, a toy shop with the `visitor_passport` slot and a Connect passport control |
-| `sites/*/runtime/` | The skill's browser runtime, copied unchanged (Apache 2.0, see its `LICENSE.txt`) |
-| `dev/fake-llm.mjs` | A scripted OpenAI-compatible router, so the loop can be tested without a key |
-| `dev/e2e-spike.mjs` | Playwright check of the whole loop across two origins |
-
-## Run the spike locally
-
-Needs Node 22+ and a clone of [cognizant-ai-labs/agentic-web](https://github.com/cognizant-ai-labs/agentic-web)
-for the skill's build and serve scripts (`SKILL` below).
-
-```shell
-SKILL=../agentic-web/skills/agentify-website
-node $SKILL/scripts/build_network.mjs sites/tiffin/tiffin_corner.hocon --manifest sites/tiffin/agent-manifest.json
-node $SKILL/scripts/build_network.mjs sites/passport/agent_passport.hocon --manifest sites/passport/agent-manifest.json
-
-node dev/fake-llm.mjs --port 9000 --log /tmp/llm.jsonl &
-node $SKILL/scripts/serve_site.mjs sites/tiffin --port 8080 --open-as 127.0.0.1 --log /tmp/tiffin.jsonl &
-node $SKILL/scripts/serve_site.mjs sites/passport --port 8081 --open-as localhost &
-
-TIFFIN_LOG=/tmp/tiffin.jsonl node dev/e2e-spike.mjs ./e2e-out
-```
-
-The two sites must use different host names (`127.0.0.1` and `localhost`), as the
-skill's linking guide explains. Both manifests point at the fake router as a
-publisher-funded default; switch `llm_router` to a real provider to try a real model.
-
-## Known limits (spike)
-
-- With a publisher-funded router, the shop's prompts, including shared facts, reach a
-  router the shop controls. Full privacy needs the visitor's own key (BYOK).
-- The shop's own page code runs in the same tab and could read what was shared. The
-  passport limits this by sharing the minimum per request; it cannot prevent it.
-- `share_needs` uses `callerOrigins: ["*"]`. The skill's guide advises exact origins for
-  writes; here the passport window itself is the consent step.
-- The Connect control calls the runtime's own `resolveLink` from the page (`sites/tiffin/site.js`).
+| `sites/passport/` | Passport page, `passport-store.js`, `agent_passport.hocon`, `bridge/share-window.js` |
+| `sites/tiffin/`, `sites/kurta/` | The two demo shops: page logic, site actions, network, markup |
+| `shared/` | Kit copied into each site as `kit/`: design tokens, assistant mount, passport bar, proof panel |
+| `vendor/agentify-website/` | The skill's runtime, scripts and templates, unchanged (see `VENDORED.md`) |
+| `dev/` | `build.mjs`, `demo.mjs`, `e2e.mjs`, `fake-llm.mjs`, site origins per target |
+| `test/` | Node unit tests |
+| `docs/` | Screenshots and the demo video script |

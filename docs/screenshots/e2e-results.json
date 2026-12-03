@@ -1,0 +1,192 @@
+{
+  "results": [
+    {
+      "name": "axe: no serious or critical issues on passport page",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "passport link prefills the shop's passport address",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "shop links the passport in this browser only",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "axe: no serious or critical issues on Tiffin Corner",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "consent card names the passport before any contact",
+      "ok": true,
+      "detail": "🔗 Contact visitor_passport on your behalf?passport.localhost:8081 · est. ~192 tokens“Dinner at a veg restaurant: diet, allergies, foods to avoid, meal budget, language?”AllowAlways allowDecline"
+    },
+    {
+      "name": "window pre-ticks only food facts and language",
+      "ok": true,
+      "detail": "diet,allergies,avoid,meal_budget,language"
+    },
+    {
+      "name": "facts not asked for start unticked",
+      "ok": true,
+      "detail": "clothing_size,colours,clothes_budget"
+    },
+    {
+      "name": "axe: no serious or critical issues on share window",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "share button counts the ticked facts",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "shop agent got the approved facts",
+      "ok": true,
+      "detail": "From your passport: diet jain; allergies peanut; avoid onion, garlic; meal budget 300.3 of 8 fit you: Jain Thali, Moong Dal Khichdi, Methi Thepla Combo. I've sorted the page for you."
+    },
+    {
+      "name": "unticked fact (language) never reached the shop",
+      "ok": true,
+      "detail": "From your passport: diet jain; allergies peanut; avoid onion, garlic; meal budget 300.3 of 8 fit you: Jain Thali, Moong Dal Khichdi, Methi Thepla Combo. I've sorted the page for you."
+    },
+    {
+      "name": "menu re-ranked: clashing dishes greyed and moved down",
+      "ok": true,
+      "detail": "5 greyed"
+    },
+    {
+      "name": "passport bar shows what was shared",
+      "ok": true,
+      "detail": "Jain | No peanut | No onion | No garlic | Up to ₹300"
+    },
+    {
+      "name": "proof panel lists the passport's site and the AI router",
+      "ok": true,
+      "detail": "127.0.0.1:9000 AI model router | passport.localhost:8081 Your passport's site | tiffin.localhost:8080 This shop's server"
+    },
+    {
+      "name": "Show everything undoes the tailoring",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "plain question answered from the menu without asking the passport",
+      "ok": true,
+      "detail": "These match: Kanda Poha (₹90), Sabudana Khichdi (₹120)."
+    },
+    {
+      "name": "passport stamps the disclosure",
+      "ok": true,
+      "detail": "✓tiffin.localhost:8080just nowGot 4 facts from AshaDietAllergiesFoods you avoidMeal budget"
+    },
+    {
+      "name": "passport's own assistant reports the disclosure",
+      "ok": true,
+      "detail": "Here's what you've shared, newest first:tiffin.localhost:8080: Diet, Allergies, Foods you avoid, Meal budget (as Asha)"
+    },
+    {
+      "name": "axe: no serious or critical issues on Kurta Ghar",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "kurta request pre-ticks size, colours, clothes budget, language",
+      "ok": true,
+      "detail": "clothing_size,colours,clothes_budget,language"
+    },
+    {
+      "name": "reply comes in the shared language (Marathi)",
+      "ok": true,
+      "detail": "From your passport: clothing size L; colours indigo, mustard; clothes budget 1600; language Marathi.तुमच्या पासपोर्टनुसार 8 पैकी 4 पर्याय तुम्हाला जुळतात: Indigo Block-Print Kurta ₹1290 (your colour), Mustard Khadi Kurta ₹1150 (your colour), Indigo Shibori Kurta ₹1590 (your colour), Teal Ikat Kurta "
+    },
+    {
+      "name": "kurtas out of stock in L or over budget are greyed",
+      "ok": true,
+      "detail": "No L in stock · Over ₹1600 | Over ₹1600 | Over ₹1600 | No L in stock"
+    },
+    {
+      "name": "a favourite colour in size L ranks first",
+      "ok": true,
+      "detail": "\n      \n      \n        Indigo Block-Print Kurta₹1,290\n        Cotton · indigo\n        Size for Indigo Block-Print KurtaS"
+    },
+    {
+      "name": "declining returns nothing and the shop carries on",
+      "ok": true,
+      "detail": "Your passport didn't share anything this time, and that's fine. Everything on the page is open to you, and I can answer any question about it."
+    },
+    {
+      "name": "empty passport window explains and offers to fill it in",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "shop carries on after an empty passport",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "unlinked passport: the assistant carries on and says how to link",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "unlinked passport: the bar invites the visitor",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "a shop's own address is refused as a passport",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "phone: shop has no sideways scroll",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "phone: passport page has no sideways scroll",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Tiffin Corner's server never received a passport fact",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Kurta Ghar's server never received a passport fact",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "the passport's server never received a passport fact",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no page errors",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "axe": {
+    "passport": [
+      {
+        "id": "landmark-complementary-is-top-level",
+        "impact": "moderate",
+        "nodes": 1,
+        "target": ".ns-agents"
+      }
+    ],
+    "tiffin": [],
+    "shareWindow": [],
+    "kurta": []
+  }
+}

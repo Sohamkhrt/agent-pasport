@@ -3,43 +3,83 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Tiffin Corner</title>
-  <link rel="stylesheet" href="styles.css">
+  <title>Tiffin Corner · Home-style veg tiffins</title>
+  <meta name="description" content="A demo agentic shop. Link your Agent Passport and the assistant tailors the menu to what you approve.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍛</text></svg>">
+  <link rel="stylesheet" href="kit/base.css">
   <link rel="stylesheet" href="assistant.css">
+  <link rel="stylesheet" href="kit/shop.css">
+  <link rel="stylesheet" href="styles.css">
   <script type="module" src="script.js"></script>
   <script type="module" src="site.js"></script>
 </head>
 <body>
-  <header><h1>Tiffin Corner</h1><p>Home-style veg tiffins.</p></header>
-  <main>
-    <section aria-labelledby="menu-h">
-      <h2 id="menu-h">Menu</h2>
-      <ul id="menu"></ul>
-      <p>Cart: <span id="cart">Empty</span></p>
-    </section>
+  <a class="skip-link" href="#main">Skip to the menu</a>
+  <aside aria-label="Demo notice"><p class="demo-ribbon" id="demo-ribbon" hidden></p></aside>
+  <header class="shop-header">
+    <div class="wrap">
+      <a class="brand" href="./">
+        <span class="brand-mark" aria-hidden="true">🍛</span>
+        <span><span class="brand-name">Tiffin Corner</span><br><span class="brand-tag">Home-style veg tiffins · Pune</span></span>
+      </a>
+      <button class="cart-pill" id="cart-open" type="button" aria-haspopup="dialog">Cart <span class="count" id="cart-count">0</span></button>
+    </div>
+  </header>
 
-    <section id="passport-connect" aria-labelledby="pp-h">
-      <h2 id="pp-h">Agent Passport</h2>
-      <p>Link your passport so the assistant can ask it what you need. It stays in this browser.</p>
-      <label for="passport-url">Passport network URL</label>
-      <input id="passport-url" type="url" placeholder="https://passport.example/agent_passport">
-      <button id="passport-connect-btn" type="button">Connect passport</button>
-      <span id="passport-status" role="status"></span>
-    </section>
+  <main id="main" class="wrap shop-layout">
+    <div class="shop-main">
+      <section class="shop-hero" aria-labelledby="hero-h">
+        <h1 id="hero-h">Tonight's tiffins</h1>
+        <p>Pure veg, cooked this morning. Tell our assistant what you need, or let your Agent Passport tell it, and the menu sorts itself around you.</p>
+      </section>
 
-    <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
-      <h2 id="assistant-heading">Ask Tiffin Corner</h2>
-      <p class="assistant-note">Your messages and this page's data go to the LLM provider in the settings below.</p>
-      <p id="assistant-status" role="status">Connecting the assistant…</p>
-      <div id="agent-app">
-        <div data-ns-slot="header"></div>
-        <div class="assistant-panels">
-          <div data-ns-slot="chat"></div>
-          <div data-ns-slot="agents"></div>
+      <section aria-labelledby="menu-h">
+        <div class="section-head">
+          <h2 id="menu-h">Menu</h2>
+          <span class="muted small" id="menu-count" aria-live="polite"></span>
         </div>
-        <div data-ns-slot="settings"></div>
-      </div>
-    </section>
+        <div id="menu"></div>
+      </section>
+
+      <section class="proof card" id="proof"></section>
+    </div>
+
+    <aside class="shop-side" aria-label="Your passport and the shop assistant">
+      <section class="passport-bar" id="passport-bar"></section>
+
+      <section id="assistant" class="assistant card" aria-labelledby="assistant-heading">
+        <div class="assistant-top">
+          <h2 id="assistant-heading">Ask Tiffin Corner</h2>
+          <p class="assistant-note">Your messages go to the AI model in the settings below. You confirm any order before it is placed.</p>
+          <p id="assistant-status" role="status">Connecting the assistant…</p>
+          <ul class="suggestions" data-suggestions aria-label="Try asking">
+            <li><button type="button">What should I order tonight?</button></li>
+            <li><button type="button">Which dishes have peanuts?</button></li>
+          </ul>
+        </div>
+        <div id="agent-app">
+          <div data-ns-slot="header"></div>
+          <div class="assistant-panels">
+            <div data-ns-slot="chat"></div>
+            <div data-ns-slot="agents"></div>
+          </div>
+          <div data-ns-slot="settings"></div>
+        </div>
+      </section>
+    </aside>
   </main>
+
+  <footer class="site-footer">
+    <div class="wrap">Tiffin Corner is a demo shop for Agent Passport, an entry to the Open Agentic Web Challenge. Its assistant runs in your browser on the Worldwide Agentic Web runtime.</div>
+  </footer>
+
+  <dialog id="cart-dialog" class="cart-dialog" aria-labelledby="cart-h">
+    <div class="cart-head"><h2 id="cart-h">Your cart</h2><button type="button" class="btn ghost small" data-close aria-label="Close cart">✕</button></div>
+    <p id="cart-empty" class="muted">Your cart is empty. Add a dish from the menu.</p>
+    <ul id="cart-lines" class="cart-lines"></ul>
+    <div class="cart-total"><span>Total</span><strong id="cart-total">₹0</strong></div>
+    <button type="button" class="btn" id="cart-order" disabled>Place order (demo)</button>
+    <p id="cart-result" role="status" class="small"></p>
+  </dialog>
 </body>
 </html>

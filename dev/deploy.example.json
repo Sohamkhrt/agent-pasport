@@ -1,0 +1,7 @@
+{
+  "origins": {
+    "passport": "https://passport.example.org/",
+    "tiffin": "https://tiffin.example.org/",
+    "kurta": "https://kurta.example.org/"
+  }
+}

@@ -1,16 +1,17 @@
-// The passport's one shared write. Another site's assistant asks what the visitor needs;
+// The passport's one shared action. Another site's assistant asks what the visitor needs;
 // this window opens on the passport's own origin, where the saved facts are, and the
 // visitor ticks what that site may learn. Only the ticked facts go back.
 //
 // It is a "write" in the runtime's terms because it must run in a window the visitor
 // sees: a hidden frame inside the shop gets partitioned storage and would see no facts.
-import { PassportStore, LABELS } from "../passport-store.js";
+import { PassportStore, FIELDS, LABELS, showValue } from "../passport-store.js";
+import { PASSPORT_ICON } from "../kit/passport-bar.js";
 
 export class ShareWindow {
   static definition() {
     return {
       name: "share_needs",
-      description: "Ask the visitor which of their saved needs (diet, allergies, foods to avoid, budget, language, sizes) to share for this request. A window opens on the passport site, where the visitor ticks what to share. Returns only the facts they approved, or ok false if they share nothing. Never ask the visitor for these facts in chat.",
+      description: "Ask the visitor which of their saved needs (diet, allergies, foods to avoid, meal budget, clothing size, favourite colours, clothes budget, reply language) to share for this request. A window opens on the passport site, where the visitor ticks what to share. Returns only the facts they approved, or ok false if they share nothing. Never ask the visitor for these facts in chat.",
       effect: "write",
       availability: "bridge",
       // Any site may ask. The window is the consent step, and it returns only what the
@@ -29,82 +30,182 @@ export class ShareWindow {
     };
   }
 
+  /** In the visible window, show a waiting state until a request arrives. */
+  static prepare() {
+    if (typeof document === "undefined" || !window.opener) return;
+    ShareWindow.styles();
+    document.title = "Agent Passport · waiting for a request";
+    const main = ShareWindow.shell();
+    main.querySelector(".share-card").innerHTML = `<p class="share-wait" role="status"><span class="spinner" aria-hidden="true"></span> Waiting for the shop's request…</p>`;
+  }
+
   static start(args, context) {
     const caller = ShareWindow.hostOf(context?.callerOrigin);
-    const facts = PassportStore.facts();
-    const keys = PassportStore.relevantKeys(args.request);
-    if (!Object.keys(facts).length) {
-      return { ok: false, reason: "This visitor has not filled in their passport yet." };
+    return new Promise((resolve) => ShareWindow.show({ caller, request: String(args.request || ""), resolve }));
+  }
+
+  static styles() {
+    if (document.querySelector("link[data-share]")) return;
+    for (const href of ["../kit/base.css", "../styles.css"]) {
+      const sheet = document.createElement("link");
+      sheet.rel = "stylesheet";
+      sheet.dataset.share = "";
+      sheet.href = new URL(href, import.meta.url).href;
+      document.head.append(sheet);
     }
-    return new Promise((resolve) => ShareWindow.show({ caller, request: args.request, facts, keys, resolve }));
+    let viewport = document.querySelector("meta[name=viewport]");
+    if (!viewport) {
+      viewport = Object.assign(document.createElement("meta"), { name: "viewport", content: "width=device-width, initial-scale=1" });
+      document.head.append(viewport);
+    }
+  }
+
+  static shell() {
+    let main = document.querySelector("main.share");
+    if (main) return main;
+    document.body.textContent = "";
+    document.body.className = "share-body";
+    main = document.createElement("main");
+    main.className = "share";
+    main.innerHTML = `
+      <header class="share-head"><span class="pp-logo">${PASSPORT_ICON}</span><span class="share-brand">Agent Passport</span><span class="share-profile"></span></header>
+      <section class="share-card" aria-live="polite"></section>
+      <p class="share-foot">This window is your passport's own site. The shop cannot see or change it.</p>`;
+    document.body.append(main);
+    return main;
   }
 
   static show(state) {
-    document.title = "Agent Passport: share?";
-    const sheet = document.createElement("link");
-    sheet.rel = "stylesheet";
-    sheet.href = new URL("../styles.css", import.meta.url).href;
-    document.head.append(sheet);
-    const main = document.createElement("main");
-    main.className = "share";
-    const h1 = document.createElement("h1");
-    h1.textContent = `Share with ${state.caller}?`;
-    const asked = document.createElement("p");
-    asked.textContent = `It asked: “${state.request}”`;
-    const form = document.createElement("form");
-    form.id = "share-form";
-    const shown = state.keys.length ? state.keys : Object.keys(state.facts);
-    for (const key of shown) {
-      const label = document.createElement("label");
-      const box = document.createElement("input");
-      box.type = "checkbox";
-      box.name = key;
-      box.checked = state.keys.includes(key);
-      label.append(box, ` ${LABELS[key] || key}: ${ShareWindow.show_value(state.facts[key])}`);
-      form.append(label, document.createElement("br"));
+    ShareWindow.styles();
+    document.title = `Agent Passport · share with ${state.caller}?`;
+    const main = ShareWindow.shell();
+    const card = main.querySelector(".share-card");
+    const data = PassportStore.read();
+    const withFacts = data.profiles.filter((p) => Object.keys(p.facts || {}).length);
+    let finished = false;
+    const finish = (value, note) => {
+      if (finished) return;
+      finished = true;
+      document.removeEventListener("keydown", onKey);
+      state.resolve(value);
+      ShareWindow.done(card, note, value.ok);
+    };
+    const onKey = (event) => {
+      if (event.key === "Escape") decline();
+    };
+    document.addEventListener("keydown", onKey);
+
+    const decline = () => {
+      PassportStore.logDisclosure({ site: state.caller, request: state.request, keys: [], profile: ShareWindow.profile?.name || "" });
+      finish({ ok: false, reason: "The visitor chose not to share anything for this request." }, { title: "Nothing shared", text: `${state.caller} learned nothing from your passport.` });
+    };
+
+    if (!withFacts.length) {
+      card.innerHTML = `
+        <p class="eyebrow">Request from <b class="host"></b></p>
+        <h1 id="share-title">Your passport is empty</h1>
+        <p class="lede">The shop's assistant asked what you need, but you have not filled in your passport yet. It will carry on without it.</p>
+        <div class="share-actions">
+          <a class="btn" id="fill-btn" target="_blank" rel="noopener" href="../">Fill in my passport</a>
+          <button type="button" class="btn secondary" id="decline-btn">Continue without it</button>
+        </div>`;
+      card.querySelector(".host").textContent = state.caller;
+      card.querySelector("#decline-btn").addEventListener("click", () => finish({ ok: false, reason: "The visitor has not filled in their passport yet." }, { title: "Nothing shared", text: "Fill in your passport, then ask the shop again." }));
+      card.querySelector("#decline-btn").focus();
+      return;
     }
-    const share = document.createElement("button");
-    share.type = "submit";
-    share.id = "share-btn";
-    share.textContent = "Share ticked facts";
-    const none = document.createElement("button");
-    none.type = "button";
-    none.id = "decline-btn";
-    none.textContent = "Share nothing";
-    form.append(share, " ", none);
-    form.addEventListener("submit", (event) => {
-      event.preventDefault();
-      const shared = {};
-      for (const key of shown) {
-        if (form.elements[key].checked) shared[key] = state.facts[key];
+
+    const render = (profileId) => {
+      const profile = withFacts.find((p) => p.id === profileId) || withFacts.find((p) => p.id === data.activeId) || withFacts[0];
+      ShareWindow.profile = profile;
+      const facts = profile.facts;
+      const asked = PassportStore.relevantKeys(state.request, facts);
+      const other = FIELDS.map((f) => f.key).filter((k) => k in facts && !asked.includes(k));
+      card.innerHTML = `
+        <p class="eyebrow">Request from <b class="host"></b></p>
+        <h1 id="share-title"><span class="host"></span> is asking what you need</h1>
+        <blockquote class="request"></blockquote>
+        <form id="share-form" aria-labelledby="share-title">
+          <div class="profile-pick" hidden><label for="profile-select">Answer as</label><select id="profile-select"></select></div>
+          <fieldset class="facts asked"><legend></legend><ul></ul></fieldset>
+          <details class="facts other"${asked.length ? "" : " open"}><summary></summary><ul></ul></details>
+          <p class="share-note">Only what you tick goes to <b class="host"></b>, for this request only.</p>
+          <div class="share-actions">
+            <button type="submit" class="btn" id="share-btn"></button>
+            <button type="button" class="btn secondary" id="decline-btn">Share nothing</button>
+          </div>
+        </form>`;
+      card.querySelectorAll(".host").forEach((el) => { el.textContent = state.caller; });
+      card.querySelector(".request").textContent = `“${state.request || "(no details given)"}”`;
+      card.querySelector(".asked legend").textContent = asked.length ? `It asked about (${asked.length})` : "It asked about nothing in your passport";
+      card.querySelector(".other summary").textContent = `Other facts, not asked for (${other.length}) · off`;
+      if (!other.length) card.querySelector(".other").hidden = true;
+      if (!asked.length) card.querySelector(".asked ul").outerHTML = `<p class="muted small">Nothing in this request matches your passport. You can still tick a fact below, or share nothing.</p>`;
+      const row = (key, checked) => {
+        const li = document.createElement("li");
+        li.innerHTML = `<label class="fact"><input type="checkbox"><span class="switch" aria-hidden="true"></span><span class="fact-text"><span class="fact-label"></span><span class="fact-value"></span></span></label>`;
+        const box = li.querySelector("input");
+        box.name = key;
+        box.checked = checked;
+        li.querySelector(".fact-label").textContent = LABELS[key];
+        li.querySelector(".fact-value").textContent = showValue(key, facts[key]);
+        return li;
+      };
+      card.querySelector(".asked ul")?.append(...asked.map((k) => row(k, true)));
+      card.querySelector(".other ul").append(...other.map((k) => row(k, false)));
+      if (withFacts.length > 1) {
+        const pick = card.querySelector(".profile-pick");
+        pick.hidden = false;
+        const select = pick.querySelector("select");
+        for (const p of withFacts) select.append(new Option(p.name, p.id, false, p.id === profile.id));
+        select.addEventListener("change", () => render(select.value));
       }
-      PassportStore.logDisclosure({ site: state.caller, request: state.request, keys: Object.keys(shared) });
-      main.replaceChildren(ShareWindow.note(`Shared ${Object.keys(shared).length} facts with ${state.caller}. This window closes now.`));
-      state.resolve({ ok: true, shared, note: "These are the only facts the visitor approved for this request." });
-    });
-    none.addEventListener("click", () => {
-      PassportStore.logDisclosure({ site: state.caller, request: state.request, keys: [] });
-      main.replaceChildren(ShareWindow.note("Nothing was shared. This window closes now."));
-      state.resolve({ ok: false, reason: "The visitor chose not to share anything." });
-    });
-    main.append(h1, asked, form);
-    document.body.append(main);
-    share.focus();
+      main.querySelector(".share-profile").textContent = profile.name;
+      const form = card.querySelector("form");
+      const shareBtn = card.querySelector("#share-btn");
+      const count = () => {
+        const n = [...form.querySelectorAll("input[type=checkbox]")].filter((b) => b.checked).length;
+        shareBtn.textContent = n ? `Share ${n} fact${n === 1 ? "" : "s"}` : "Tick a fact to share";
+        shareBtn.disabled = !n;
+      };
+      form.addEventListener("change", count);
+      count();
+      form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        const shared = {};
+        for (const box of form.querySelectorAll("input[type=checkbox]")) {
+          if (box.checked) shared[box.name] = facts[box.name];
+        }
+        const keys = Object.keys(shared);
+        if (!keys.length) return;
+        PassportStore.logDisclosure({ site: state.caller, request: state.request, keys, profile: profile.name });
+        finish(
+          { ok: true, shared, note: "These are the only facts the visitor approved, for this request only." },
+          { title: `Shared ${keys.length} fact${keys.length === 1 ? "" : "s"}`, text: `${state.caller} got: ${keys.map((k) => LABELS[k]).join(", ")}. Nothing else.` },
+        );
+      });
+      card.querySelector("#decline-btn").addEventListener("click", decline);
+      (asked.length ? shareBtn : card.querySelector("#decline-btn")).focus();
+    };
+    render(data.activeId);
   }
 
-  static show_value(value) {
-    if (Array.isArray(value)) return value.join(", ");
-    if (value && typeof value === "object") return Object.entries(value).map(([k, v]) => `${k} ${v}`).join(", ");
-    return String(value);
-  }
-
-  static note(text) {
-    const p = document.createElement("p");
-    p.textContent = text;
-    return p;
+  static done(card, note, ok) {
+    card.innerHTML = `
+      <div class="stamp ${ok ? "ok" : "none"}" aria-hidden="true"><span></span></div>
+      <h1 class="done-title"></h1>
+      <p class="lede done-text"></p>
+      <p class="muted small">This window closes in a moment. Your answer is back with the shop's assistant.</p>`;
+    card.querySelector(".stamp span").textContent = ok ? "SHARED" : "DECLINED";
+    card.querySelector(".done-title").textContent = note.title;
+    card.querySelector(".done-text").textContent = note.text;
+    document.title = `Agent Passport · ${note.title}`;
+    setTimeout(() => { try { window.close(); } catch { /* the shop closes it */ } }, 1800);
   }
 
   static hostOf(origin) {
     try { return new URL(origin).host; } catch { return "another site"; }
   }
 }
+
+ShareWindow.prepare();

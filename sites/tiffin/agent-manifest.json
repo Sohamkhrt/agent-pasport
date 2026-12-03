@@ -5,13 +5,16 @@
       "name": "tiffin_corner",
       "front_man": "tiffin_assistant",
       "hocon": "./tiffin_corner.network.json",
-      "description": "Suggests dishes that fit you, using your Agent Passport when you connect one.",
-      "tags": ["agentified-website", "agent-passport-ready"],
+      "description": "Suggests dishes that fit you, using your Agent Passport when you link one.",
+      "tags": [
+        "agentified-website",
+        "agent-passport-ready"
+      ],
       "sample_queries": [
         "What should I order tonight?",
         "Which dishes have peanuts?",
         "Add the Jain Thali to my cart.",
-        "Can you deliver to Pune?"
+        "Can you deliver to Mumbai?"
       ]
     }
   ],
@@ -34,14 +37,26 @@
     "available": false,
     "reason": "This is a static bundle; a public MCP facade requires an application host."
   },
-  "theme": { "primary": "#9a3412" },
+  "theme": {
+    "primary": "#8f2d0e"
+  },
   "linking": {
     "protocol": "nsdeploy-link/v1",
     "exports": [
-      { "network": "tiffin_corner", "front_man": "tiffin_assistant", "aliases": ["tiffin_corner", "tiffin_assistant"], "url": "tiffin_corner" }
+      {
+        "network": "tiffin_corner",
+        "front_man": "tiffin_assistant",
+        "aliases": [
+          "tiffin_corner",
+          "tiffin_assistant"
+        ],
+        "url": "tiffin_corner"
+      }
     ],
     "imports": [],
-    "link_updates": { "mode": "browser-local" }
+    "link_updates": {
+      "mode": "browser-local"
+    }
   },
   "deployment": {
     "mode": "static",
@@ -55,6 +70,11 @@
     "version": 1,
     "module": "./site-actions.js",
     "bridge": "./bridge/action-bridge.html",
-    "agentTools": ["get_menu", "apply_preferences", "add_item"]
+    "agentTools": [
+      "get_menu",
+      "apply_preferences",
+      "add_item",
+      "place_order"
+    ]
   }
 }

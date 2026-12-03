@@ -1,0 +1,20 @@
+{
+  "name": "agent-passport",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Bring your own agent to any agentic website. An entry to the Open Agentic Web Challenge.",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "build": "node dev/build.mjs --target local",
+    "build:byok": "node dev/build.mjs --target byok",
+    "build:prod": "node dev/build.mjs --target prod",
+    "demo": "node dev/demo.mjs --target local",
+    "demo:byok": "node dev/demo.mjs --target byok",
+    "test": "node --test test/*.test.mjs",
+    "e2e": "node dev/e2e.mjs"
+  },
+  "devDependencies": {
+    "axe-core": "4.10.2"
+  }
+}

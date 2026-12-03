@@ -1,0 +1,131 @@
+/* Shared base for every Agent Passport demo site. Each site sets its own brand tokens
+   (--brand, --brand-ink, --accent, --paper) in its own stylesheet; dev/build.mjs copies
+   this file into each site as kit/base.css. */
+
+:root {
+  --ink: #1d1b22;
+  --ink-soft: #55515f;
+  --line: #e4e0ea;
+  --surface: #ffffff;
+  --paper: #faf8f5;
+  --brand: #3b2d8f;
+  --brand-ink: #ffffff;
+  --brand-soft: #eeebfb;
+  --accent: #d97706;
+  --ok: #157347;
+  --ok-soft: #e6f4ec;
+  --warn: #9a5b00;
+  --warn-soft: #fff4dc;
+  --bad: #b42318;
+  --bad-soft: #fdecea;
+  --radius: 14px;
+  --radius-sm: 9px;
+  --shadow: 0 1px 2px rgba(20, 16, 40, .06), 0 8px 24px rgba(20, 16, 40, .07);
+  --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", sans-serif;
+  --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Noto Serif", serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  font: 16px/1.55 var(--font);
+  color: var(--ink);
+  background: var(--paper);
+}
+img, svg { max-width: 100%; display: block; }
+h1, h2, h3 { line-height: 1.2; margin: 0 0 .5rem; }
+h1 { font-family: var(--font-display); font-size: clamp(1.9rem, 4vw, 2.6rem); letter-spacing: -.01em; }
+h2 { font-family: var(--font-display); font-size: 1.45rem; }
+h3 { font-size: 1.05rem; }
+p { margin: 0 0 .75rem; }
+a { color: var(--brand); text-underline-offset: 2px; }
+code { font-family: var(--mono); font-size: .9em; }
+
+.wrap { width: min(100% - 32px, 1120px); margin-inline: auto; }
+.stack > * + * { margin-top: 1rem; }
+.muted { color: var(--ink-soft); }
+.small { font-size: .875rem; }
+.visually-hidden {
+  position: absolute !important; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
+}
+.skip-link { position: absolute; left: 12px; top: -48px; background: var(--ink); color: #fff; padding: 8px 12px; border-radius: 8px; z-index: 100; }
+.skip-link:focus { top: 12px; }
+
+:focus-visible { outline: 3px solid color-mix(in srgb, var(--brand) 70%, white); outline-offset: 2px; border-radius: 6px; }
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: clamp(16px, 3vw, 24px);
+}
+
+/* Buttons */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: .45rem;
+  min-height: 44px; padding: .55rem 1.05rem;
+  font: 600 .95rem/1.2 var(--font);
+  border-radius: 999px; border: 1px solid transparent;
+  background: var(--brand); color: var(--brand-ink);
+  cursor: pointer; text-decoration: none;
+  transition: transform .08s ease, background-color .15s ease, box-shadow .15s ease;
+}
+.btn:hover { box-shadow: 0 2px 10px color-mix(in srgb, var(--brand) 35%, transparent); }
+.btn:active { transform: translateY(1px); }
+.btn[disabled] { opacity: .55; cursor: not-allowed; box-shadow: none; }
+.btn.secondary { background: var(--surface); color: var(--brand); border-color: color-mix(in srgb, var(--brand) 35%, var(--line)); }
+.btn.ghost { background: transparent; color: var(--ink-soft); border-color: transparent; }
+.btn.ghost:hover { color: var(--ink); box-shadow: none; background: color-mix(in srgb, var(--ink) 6%, transparent); }
+.btn.small { min-height: 36px; padding: .35rem .8rem; font-size: .85rem; }
+.btn.danger { background: var(--surface); color: var(--bad); border-color: color-mix(in srgb, var(--bad) 35%, var(--line)); }
+
+/* Form fields */
+label { font-weight: 600; font-size: .92rem; }
+.field { display: grid; gap: .35rem; }
+.hint { font-size: .82rem; color: var(--ink-soft); font-weight: 400; }
+input[type=text], input[type=url], input[type=number], select {
+  font: inherit; min-height: 44px; padding: .5rem .75rem; width: 100%;
+  border: 1px solid #cfc9d9; border-radius: var(--radius-sm); background: #fff; color: var(--ink);
+}
+input:focus, select:focus { border-color: var(--brand); }
+
+/* Chips */
+.chips { display: flex; flex-wrap: wrap; gap: .4rem; padding: 0; margin: 0; list-style: none; }
+.chip {
+  display: inline-flex; align-items: center; gap: .3rem;
+  padding: .2rem .65rem; border-radius: 999px; font-size: .82rem; font-weight: 600;
+  background: var(--brand-soft); color: var(--brand);
+}
+.chip.ok { background: var(--ok-soft); color: var(--ok); }
+.chip.warn { background: var(--warn-soft); color: var(--warn); }
+.chip.bad { background: var(--bad-soft); color: var(--bad); }
+.chip.plain { background: #f1eff4; color: var(--ink-soft); }
+
+/* Toggle chips: a checkbox styled as a chip */
+.toggle-chip { position: relative; }
+.toggle-chip input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
+.toggle-chip span {
+  display: inline-flex; align-items: center; min-height: 36px; padding: .3rem .8rem;
+  border-radius: 999px; border: 1px solid #d5cfdf; background: #fff; font-size: .88rem; font-weight: 600; color: var(--ink-soft);
+}
+.toggle-chip input:checked + span { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); }
+.toggle-chip input:checked + span::before { content: "✓"; margin-right: .35rem; }
+.toggle-chip input:focus-visible + span { outline: 3px solid color-mix(in srgb, var(--brand) 60%, white); outline-offset: 2px; }
+
+/* Toast */
+.toast {
+  position: fixed; left: 50%; bottom: 20px; transform: translate(-50%, 20px);
+  background: var(--ink); color: #fff; padding: .6rem 1rem; border-radius: 999px;
+  font-size: .9rem; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 50;
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
